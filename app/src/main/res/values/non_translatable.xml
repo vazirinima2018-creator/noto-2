@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_brand_mark" translatable="false">NOTO</string>
+    <string name="about_credit_author" translatable="false">Nima Vaziri</string>
+    <string name="about_credit_header_en" translatable="false">About this app</string>
+    <string name="about_credit_en" translatable="false">Idea Creator, UI/UX Designer &amp; Builder: Nima Vaziri</string>
+    <string name="about_credit_fa" translatable="false">ایده، طراحی و ساخت: Nima Vaziri</string>
+    <string name="about_credit" translatable="false">About this app\nIdea Creator, UI/UX Designer &amp; Builder: Nima Vaziri\nایده، طراحی و ساخت: Nima Vaziri</string>
+    <string name="sweet_thoughts_default_manifest_url" translatable="false">https://orange-voice-5040.vaziri-nima2018.workers.dev/manifest.json</string>
+    <string name="castbox_official_url" translatable="false">https://castbox.fm</string>
+    <string name="chatgpt_official_url" translatable="false">https://chatgpt.com/</string>
+</resources>

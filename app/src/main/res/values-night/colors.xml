@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="noto_splash_background">#101714</color>
+    <color name="noto_splash_background_dark">#101714</color>
+    <color name="noto_splash_icon_background">#214A3C</color>
+</resources>

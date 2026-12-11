@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Noto.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/noto_splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_noto_mark</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/noto_splash_icon_background</item>
+        <item name="windowSplashScreenAnimationDuration">180</item>
+        <item name="postSplashScreenTheme">@style/Theme.Noto</item>
+    </style>
+</resources>

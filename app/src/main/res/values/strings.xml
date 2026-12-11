@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NOTO</string>
+    <string name="app_subtitle">Personal Organizer</string>
+
+    <!-- Navigation -->
+    <string name="nav_today">Today</string>
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_notes">Notes</string>
+    <string name="nav_interests">Interests</string>
+    <string name="nav_more">More</string>
+    <string name="nav_podcast">Podcast</string>
+
+    <!-- FAB & Quick Create -->
+    <string name="fab_add">Add</string>
+    <string name="fab_choose_title">What would you like to add?</string>
+    <string name="action_new_task">New Task</string>
+    <string name="action_new_note">New Note</string>
+    <string name="action_new_project">New Project</string>
+    <string name="action_save">Save</string>
+    <string name="action_done">Done</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_link">Link</string>
+    <string name="action_unlink">Unlink</string>
+    <string name="action_close">Close</string>
+    <string name="action_search">Search tasks &amp; notes</string>
+
+    <!-- Today -->
+    <string name="today_quick_hint">Add a task for today…</string>
+    <string name="today_add_btn">Add</string>
+    <string name="section_overdue">Overdue</string>
+    <string name="section_due_today">Due Today</string>
+    <string name="section_recent_notes">Recent Notes</string>
+    <string name="empty_today_body">Nothing scheduled for today. Whenever something comes to mind, add it right here.</string>
+    <string name="status_overdue">Overdue</string>
+    <string name="status_today">Today</string>
+    <string name="status_completed">Completed</string>
+    <string name="status_reminder_set">Reminder set</string>
+
+    <!-- Tasks -->
+    <string name="tab_inbox">Inbox</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_upcoming">Upcoming</string>
+    <string name="filter_all_projects">All items</string>
+    <string name="empty_tasks_body">No tasks in this view yet. Add a task with just a title—everything else is optional.</string>
+    <string name="task_title_label">Task title (required)</string>
+    <string name="task_due_date">Due date</string>
+    <string name="task_set_tomorrow">Tomorrow</string>
+    <string name="task_set_today">Today</string>
+    <string name="task_clear_date">Clear date</string>
+    <string name="task_reminder">Reminder</string>
+    <string name="task_set_reminder_9am">Remind at 09:00</string>
+    <string name="task_set_reminder_6pm">Remind at 18:00</string>
+    <string name="task_clear_reminder">No reminder</string>
+    <string name="task_exact_alarm">Request exact alarm time</string>
+    <string name="task_more_options">More options</string>
+    <string name="task_hide_options">Fewer options</string>
+    <string name="task_recurrence">Repeat</string>
+    <string name="rec_none">Does not repeat</string>
+    <string name="rec_daily">Daily</string>
+    <string name="rec_weekdays">Weekdays</string>
+    <string name="rec_weekly">Weekly</string>
+    <string name="rec_monthly">Monthly</string>
+    <string name="task_project_optional">Project (optional)</string>
+    <string name="project_none">No project</string>
+    <string name="related_section">Related</string>
+    <string name="suggested_notes">Suggested notes (tap Link to approve)</string>
+    <string name="mark_complete">Mark complete</string>
+    <string name="mark_incomplete">Mark incomplete</string>
+
+    <!-- Notes -->
+    <string name="empty_notes_body">Start with a simple note or pick one of the helpful starting points below.</string>
+    <string name="starter_heading">Helpful starting points</string>
+    <string name="starter_daily_title">Daily Plan</string>
+    <string name="starter_daily_body"># Today\n- [ ] Main focus\n- [ ] Quick errand\n\n## Notes\n</string>
+    <string name="starter_shopping_title">Shopping List</string>
+    <string name="starter_shopping_body"># To Buy\n- [ ] \n- [ ] \n</string>
+    <string name="starter_meeting_title">Meeting Notes</string>
+    <string name="starter_meeting_body"># Topic\n\n## Key Points\n- \n\n## Follow-up\n- [ ] \n</string>
+    <string name="note_title_label">Note title</string>
+    <string name="note_body_label">Write plain text, headings, lists, or checklists…</string>
+    <string name="fmt_heading">Heading</string>
+    <string name="fmt_bullet">List</string>
+    <string name="fmt_checklist">Checklist</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Search tasks and notes…</string>
+    <string name="search_type_task">Task</string>
+    <string name="search_type_note">Note</string>
+    <string name="search_empty">No matching tasks or notes found.</string>
+
+    <!-- Projects -->
+    <string name="project_name_label">Project name</string>
+    <string name="project_color_label">Optional color</string>
+
+    <!-- More -->
+    <string name="more_podcast_title">Podcast</string>
+    <string name="more_podcast_sub">Public RSS playback &amp; official Castbox discovery</string>
+    <string name="more_online_title">Online Tools</string>
+    <string name="more_online_sub">Safe browser tab for ChatGPT &amp; websites</string>
+    <string name="more_backup_title">Backup &amp; Restore</string>
+    <string name="more_backup_sub">Offline JSON backup &amp; Markdown export</string>
+    <string name="more_settings_title">Settings</string>
+    <string name="more_settings_sub">Language, theme &amp; reminder reliability</string>
+    <string name="more_about_title">About</string>
+    <string name="more_about_sub">Offline-first privacy &amp; credits</string>
+
+    <!-- Podcast -->
+    <string name="podcast_offline_flavor_notice">This is the strict Offline build (zero INTERNET permission). Previously saved feeds and local files remain viewable, while online search and streaming are disabled by design.</string>
+    <string name="podcast_castbox_btn">Search on Castbox</string>
+    <string name="podcast_castbox_explain">Opens the official Castbox website in an Android Custom Tab (browser-backed flow). NOTO never scrapes Castbox or collects your login cookies. Playback on the Castbox website is handled by your browser and differs from native RSS playback below.</string>
+    <string name="podcast_rss_label">Public Podcast RSS URL</string>
+    <string name="podcast_add_rss">Fetch RSS Feed</string>
+    <string name="podcast_stream">Stream</string>
+    <string name="podcast_stop">Stop</string>
+    <string name="podcast_download">Download</string>
+    <string name="podcast_play_offline">Play local file</string>
+    <string name="podcast_delete_file">Delete file</string>
+    <string name="podcast_storage_used">Downloaded episodes storage: %1$s</string>
+    <string name="podcast_data_note">Streaming and downloading only start when you tap an action and may use mobile data.</string>
+
+    <!-- Online Tools -->
+    <string name="online_offline_flavor_notice">Online Tools are disabled in the strict Offline build because this APK contains no INTERNET permission.</string>
+    <string name="online_open_chatgpt">Open ChatGPT (chatgpt.com)</string>
+    <string name="online_honest_notice">Opens in an Android Custom Tab (your system browser), not an embedded WebView. Your browser handles any login directly—NOTO never sees or stores passwords, cookies, or tokens. Logging in on the website does NOT connect an AI API to this app, and no API key is embedded.</string>
+    <string name="online_custom_url_label">Optional website URL (https://…)</string>
+    <string name="online_open_url">Open in Custom Tab</string>
+
+    <!-- Backup & Restore -->
+    <string name="backup_export_json">Export JSON Backup</string>
+    <string name="backup_import_json">Select JSON Backup to Preview</string>
+    <string name="backup_export_md">Export Readable Markdown (.md)</string>
+    <string name="backup_safety_note">All data lives locally on your device. Uninstalling the app or losing your phone will erase local data unless you save a backup file.</string>
+    <string name="backup_preview_title">Backup Preview (Schema v%1$d)</string>
+    <string name="backup_preview_counts">Projects: %1$d • Notes: %2$d • Tasks: %3$d • Linked pairs: %4$d</string>
+    <string name="backup_confirm_merge">Merge with Existing Data</string>
+    <string name="backup_confirm_replace">Replace Existing Data</string>
+
+    <!-- Settings & Reminders -->
+    <string name="settings_language">Interface Language</string>
+    <string name="lang_persian">فارسی (Persian)</string>
+    <string name="lang_english">English</string>
+    <string name="settings_theme">Appearance</string>
+    <string name="theme_system">System default</string>
+    <string name="theme_light">Warm Paper (Light)</string>
+    <string name="theme_dark">Forest Night (Dark)</string>
+    <string name="settings_pin_podcast">Show quick Podcast shortcut on Today</string>
+    <string name="settings_battery_title">Reminder Reliability &amp; Battery</string>
+    <string name="settings_battery_body">Some Android phones pause background alarms to save battery. If a reminder arrives late, setting NOTO to “Unrestricted” in your phone’s battery settings helps delivery.</string>
+    <string name="settings_open_app_info">Open System App Settings</string>
+    <string name="notif_permission_rationale">To show your task reminder at the time you picked, NOTO needs Android notification permission. No promotional notifications are ever sent.</string>
+    <string name="notif_channel_name">Task Reminders</string>
+    <string name="notif_channel_desc">User-scheduled local task reminders</string>
+
+    <!-- About -->
+    <string name="about_privacy_summary">100% free for the user • Offline-first Room/SQLite storage • Zero analytics, ads, trackers, accounts, or cloud servers.</string>
+    <string name="about_version_format">Version %1$s (%2$s flavor)</string>
+    <string name="about_licenses_title">Bundled Fonts &amp; Open-Source Libraries</string>
+    <string name="about_licenses_body">• Vazirmatn Font — SIL Open Font License 1.1 (bundled locally)\n• Android Jetpack (Compose, Room, DataStore, WorkManager, Media3, Browser) — Apache License 2.0\n• Kotlin &amp; Kotlinx Coroutines / Serialization — Apache License 2.0</string>
+    <!-- NOTO 1.3.0 official branding -->
+    <string name="app_slogan">همه‌چی سر جای خودش</string>
+    <string name="app_version_display">NOTO 1.3.0</string>
+    <string name="onboarding_title">Welcome to NOTO</string>
+    <string name="onboarding_subtitle">Everything in its place</string>
+    <string name="onboarding_privacy">Your tasks, notes, interests and finances stay on this device. You can use all core features without an internet connection.</string>
+    <string name="onboarding_name_label">Your name</string>
+    <string name="onboarding_name_hint">Enter your name</string>
+    <string name="onboarding_choose_avatar">Choose your character</string>
+    <string name="onboarding_create_profile">Create my profile</string>
+    <string name="profile_reset">Reset profile &amp; onboarding</string>
+    <string name="profile_reset_confirm_title">Reset your profile?</string>
+    <string name="profile_reset_confirm_message">The next app launch will show the welcome screen. Your existing tasks, notes, interests and financial records will not be deleted.</string>
+    <string name="onboarding_name_required">Enter your name to continue.</string>
+    <string name="sweet_thoughts_title">Sweet Thoughts</string>
+    <string name="sweet_thoughts_subtitle">A calm collection of owner-curated thoughts, articles and resources</string>
+    <string name="sweet_thoughts_manifest_url">Content source (public HTTPS JSON manifest)</string>
+    <string name="sweet_thoughts_manifest_hint">https://your-project.pages.dev/manifest.json</string>
+    <string name="sweet_thoughts_save_source">Save content source</string>
+    <string name="sweet_thoughts_refresh">Refresh published content</string>
+    <string name="sweet_thoughts_refreshing">Loading shared content…</string>
+    <string name="sweet_thoughts_source_missing">Set the content source address in Settings before refreshing. Previously cached articles remain available offline.</string>
+    <string name="sweet_thoughts_empty">No published thoughts in this feed yet. Try refreshing when online.</string>
+    <string name="sweet_thoughts_error">Could not update shared content. Check the internet connection and try again; your offline cache is safe.</string>
+    <string name="sweet_thoughts_cached">Showing the latest content saved on this device.</string>
+    <string name="sweet_thoughts_category">Category: %1$s</string>
+    <string name="sweet_thoughts_published">Published: %1$s</string>
+    <string name="sweet_thoughts_read">Read article</string>
+    <string name="sweet_thoughts_open_link">Open HTTPS link</string>
+    <string name="sweet_thoughts_download_pdf">Download PDF for offline reading</string>
+    <string name="sweet_thoughts_download_image">Save image to this device</string>
+    <string name="sweet_thoughts_downloaded">Available offline</string>
+    <string name="sweet_thoughts_media_usage">Saved Sweet Thoughts media: %1$s</string>
+    <string name="sweet_thoughts_remove_download">Remove local file</string>
+    <string name="sweet_thoughts_preview_image">Image preview</string>
+    <string name="sweet_thoughts_security">Only HTTPS links are accepted. Articles are rendered as inert plain text/Markdown—remote HTML or scripts are never executed. Personal notes, tasks and financial data are never uploaded.</string>
+    <string name="sweet_thoughts_owner_guide">Publishing guide</string>
+    <string name="podcast_play_pause">Play or pause</string>
+    <string name="podcast_seek">Playback position</string>
+    <string name="podcast_buffering">Buffering audio…</string>
+    <string name="podcast_duration_unknown">Duration unavailable</string>
+    <string name="podcast_playback_error">Playback failed. Check the network or try a downloaded episode.</string>
+    <string name="podcast_background_note">When you start playback, it continues with Android media controls. Stop playback to release the audio session.</string>
+    <string name="about_creator_name">Nima Vaziri</string>
+</resources>

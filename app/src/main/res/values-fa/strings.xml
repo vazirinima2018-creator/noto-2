@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NOTO</string>
+    <string name="app_subtitle">برنامه‌ریز شخصی</string>
+
+    <!-- Navigation -->
+    <string name="nav_today">امروز</string>
+    <string name="nav_tasks">کارها</string>
+    <string name="nav_notes">یادداشت‌ها</string>
+    <string name="nav_interests">علاقه‌مندی</string>
+    <string name="nav_more">بیشتر</string>
+    <string name="nav_podcast">پادکست</string>
+
+    <!-- FAB & Quick Create -->
+    <string name="fab_add">افزودن</string>
+    <string name="fab_choose_title">چه چیزی می‌خواهی اضافه کنی؟</string>
+    <string name="action_new_task">کار جدید</string>
+    <string name="action_new_note">یادداشت جدید</string>
+    <string name="action_new_project">پروژه جدید</string>
+    <string name="action_save">ذخیره</string>
+    <string name="action_done">تمام</string>
+    <string name="action_cancel">انصراف</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_edit">ویرایش</string>
+    <string name="action_link">اتصال</string>
+    <string name="action_unlink">قطع اتصال</string>
+    <string name="action_close">بستن</string>
+    <string name="action_search">جستجوی کارها و یادداشت‌ها</string>
+
+    <!-- Today -->
+    <string name="today_quick_hint">کاری برای امروز بنویس…</string>
+    <string name="today_add_btn">افزودن</string>
+    <string name="section_overdue">عقب‌افتاده</string>
+    <string name="section_due_today">کارهای امروز</string>
+    <string name="section_recent_notes">یادداشت‌های اخیر</string>
+    <string name="empty_today_body">امروز کاری نداری. اگر چیزی به ذهنت رسید، همین‌جا اضافه کن.</string>
+    <string name="status_overdue">عقب‌افتاده</string>
+    <string name="status_today">امروز</string>
+    <string name="status_completed">انجام‌شده</string>
+    <string name="status_reminder_set">یادآور فعال</string>
+
+    <!-- Tasks -->
+    <string name="tab_inbox">ورودی</string>
+    <string name="tab_today">امروز</string>
+    <string name="tab_upcoming">آینده</string>
+    <string name="filter_all_projects">همه موارد</string>
+    <string name="empty_tasks_body">در این بخش کاری ثبت نشده است. فقط یک عنوان بنویس؛ بقیه موارد اختیاری‌اند.</string>
+    <string name="task_title_label">عنوان کار (الزامی)</string>
+    <string name="task_due_date">تاریخ سررسید</string>
+    <string name="task_set_tomorrow">فردا</string>
+    <string name="task_set_today">امروز</string>
+    <string name="task_clear_date">حذف تاریخ</string>
+    <string name="task_reminder">یادآور</string>
+    <string name="task_set_reminder_9am">یادآوری ساعت ۰۹:۰۰</string>
+    <string name="task_set_reminder_6pm">یادآوری ساعت ۱۸:۰۰</string>
+    <string name="task_clear_reminder">بدون یادآور</string>
+    <string name="task_exact_alarm">درخواست زمان دقیق هشدار</string>
+    <string name="task_more_options">گزینه‌های بیشتر</string>
+    <string name="task_hide_options">گزینه‌های کمتر</string>
+    <string name="task_recurrence">تکرار ساده</string>
+    <string name="rec_none">بدون تکرار</string>
+    <string name="rec_daily">هر روز</string>
+    <string name="rec_weekdays">روزهای کاری (شنبه تا چهارشنبه)</string>
+    <string name="rec_weekly">هر هفته</string>
+    <string name="rec_monthly">هر ماه</string>
+    <string name="task_project_optional">پروژه (اختیاری)</string>
+    <string name="project_none">بدون پروژه</string>
+    <string name="related_section">مرتبط</string>
+    <string name="suggested_notes">یادداشت‌های پیشنهادی (با زدن «اتصال» تأیید کنید)</string>
+    <string name="mark_complete">علامت انجام‌شده</string>
+    <string name="mark_incomplete">برگرداندن به انجام‌نشده</string>
+
+    <!-- Notes -->
+    <string name="empty_notes_body">یک یادداشت ساده بنویس یا از یکی از نقطه‌های شروع آماده زیر کمک بگیر.</string>
+    <string name="starter_heading">نقطه‌های شروع کمکی</string>
+    <string name="starter_daily_title">برنامه امروز</string>
+    <string name="starter_daily_body"># امروز\n- [ ] مهم‌ترین کار\n- [ ] کار کوتاه\n\n## یادداشت\n</string>
+    <string name="starter_shopping_title">لیست خرید</string>
+    <string name="starter_shopping_body"># خریدها\n- [ ] \n- [ ] \n</string>
+    <string name="starter_meeting_title">یادداشت جلسه</string>
+    <string name="starter_meeting_body"># موضوع\n\n## نکات اصلی\n- \n\n## پیگیری\n- [ ] \n</string>
+    <string name="note_title_label">عنوان یادداشت</string>
+    <string name="note_body_label">متن ساده، تیتر، لیست یا چک‌لیست بنویس…</string>
+    <string name="fmt_heading">تیتر</string>
+    <string name="fmt_bullet">لیست</string>
+    <string name="fmt_checklist">چک‌لیست</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">جستجو در کارها و یادداشت‌ها…</string>
+    <string name="search_type_task">کار</string>
+    <string name="search_type_note">یادداشت</string>
+    <string name="search_empty">موردی با این عبارت پیدا نشد.</string>
+
+    <!-- Projects -->
+    <string name="project_name_label">نام پروژه</string>
+    <string name="project_color_label">رنگ اختیاری</string>
+
+    <!-- More -->
+    <string name="more_podcast_title">پادکست</string>
+    <string name="more_podcast_sub">پخش RSS عمومی و جستجو در Castbox رسمی</string>
+    <string name="more_online_title">ابزارهای آنلاین</string>
+    <string name="more_online_sub">بازکردن امن ChatGPT و وب‌سایت‌ها در مرورگر</string>
+    <string name="more_backup_title">پشتیبان‌گیری و بازیابی</string>
+    <string name="more_backup_sub">فایل پشتیبان JSON و خروجی خوانای Markdown</string>
+    <string name="more_settings_title">تنظیمات</string>
+    <string name="more_settings_sub">زبان، ظاهر و راهنمای باتری برای یادآورها</string>
+    <string name="more_about_title">درباره برنامه</string>
+    <string name="more_about_sub">حریم خصوصی آفلاین و سازنده</string>
+
+    <!-- Podcast -->
+    <string name="podcast_offline_flavor_notice">این نسخه، بیلد کاملاً آفلاین (بدون مجوز INTERNET) است. فیدها و فایل‌های ذخیره‌شده قبلی در دسترس‌اند، اما جستجو و پخش اینترنتی عمداً غیرفعال است.</string>
+    <string name="podcast_castbox_btn">جستجو در Castbox</string>
+    <string name="podcast_castbox_explain">سایت یا اپ رسمی Castbox را با Android Custom Tabs (بر پایه مرورگر شما) باز می‌کند. این برنامه صفحه Castbox را اسکرپ نمی‌کند و رمز یا کوکی شما را نمی‌خواند. پخش در وب‌سایت Castbox وابسته به مرورگر است و با پخش بومی RSS در پایین تفاوت دارد.</string>
+    <string name="podcast_rss_label">نشانی فید RSS عمومی پادکست</string>
+    <string name="podcast_add_rss">دریافت فید RSS</string>
+    <string name="podcast_stream">پخش آنلاین</string>
+    <string name="podcast_stop">توقف</string>
+    <string name="podcast_download">دانلود قسمت</string>
+    <string name="podcast_play_offline">پخش فایل محلی</string>
+    <string name="podcast_delete_file">حذف فایل</string>
+    <string name="podcast_storage_used">فضای مصرفی قسمت‌های دانلودشده: %1$s</string>
+    <string name="podcast_data_note">پخش آنلاین و دانلود فقط با اقدام مستقیم شما شروع می‌شود و ممکن است از اینترنت همراه استفاده کند.</string>
+
+    <!-- Online Tools -->
+    <string name="online_offline_flavor_notice">ابزارهای آنلاین در نسخه کاملاً آفلاین غیرفعال است زیرا این APK هیچ مجوز اینترنتی ندارد.</string>
+    <string name="online_open_chatgpt">باز کردن ChatGPT (chatgpt.com)</string>
+    <string name="online_honest_notice">وب‌سایت در Android Custom Tabs (مرورگر امن گوشی شما) باز می‌شود، نه WebView داخلی. ورود به حساب مستقیماً توسط مرورگر انجام می‌شود و این برنامه هیچ رمز عبور، کوکی یا توکنی ذخیره نمی‌کند. ورود در وب‌سایت به معنی اتصال API هوش مصنوعی به این برنامه نیست و هیچ کلید API در برنامه وجود ندارد.</string>
+    <string name="online_custom_url_label">نشانی وب‌سایت دلخواه (https://…)</string>
+    <string name="online_open_url">باز کردن در Custom Tab</string>
+
+    <!-- Backup & Restore -->
+    <string name="backup_export_json">ذخیره فایل پشتیبان (JSON)</string>
+    <string name="backup_import_json">انتخاب فایل پشتیبان و پیش‌نمایش</string>
+    <string name="backup_export_md">خروجی متنی خوانا (Markdown)</string>
+    <string name="backup_safety_note">تمام داده‌ها فقط روی گوشی شما ذخیره می‌شوند. در صورت حذف برنامه یا گم‌شدن دستگاه، بدون فایل پشتیبان امکان بازیابی وجود ندارد.</string>
+    <string name="backup_preview_title">پیش‌نمایش فایل پشتیبان (نسخه ساختار %1$d)</string>
+    <string name="backup_preview_counts">پروژه‌ها: %1$d • یادداشت‌ها: %2$d • کارها: %3$d • پیوندهای مرتبط: %4$d</string>
+    <string name="backup_confirm_merge">ادغام با اطلاعات فعلی</string>
+    <string name="backup_confirm_replace">جایگزینی کامل اطلاعات فعلی</string>
+
+    <!-- Settings & Reminders -->
+    <string name="settings_language">زبان رابط کاربری</string>
+    <string name="lang_persian">فارسی</string>
+    <string name="lang_english">English (انگلیسی)</string>
+    <string name="settings_theme">ظاهر برنامه</string>
+    <string name="theme_system">هماهنگ با سیستم</string>
+    <string name="theme_light">کاغذ گرم (روشن)</string>
+    <string name="theme_dark">جنگل شب (تاریک)</string>
+    <string name="settings_pin_podcast">نمایش میان‌بر پادکست در صفحه امروز</string>
+    <string name="settings_battery_title">پایداری یادآورها و مصرف باتری</string>
+    <string name="settings_battery_body">برخی گوشی‌های اندرویدی برای ذخیره باتری، هشدارهای پس‌زمینه را به تأخیر می‌اندازند. اگر یادآورها دیر نمایش داده شدند، قرار دادن باتری برنامه روی حالت «بدون محدودیت / Unrestricted» کمک می‌کند.</string>
+    <string name="settings_open_app_info">باز کردن تنظیمات سیستم برای برنامه</string>
+    <string name="notif_permission_rationale">برای نمایش یادآور کارها در زمان انتخابی شما، برنامه به مجوز اعلان اندروید نیاز دارد. هیچ اعلان تبلیغاتی ارسال نمی‌شود.</string>
+    <string name="notif_channel_name">یادآور کارها</string>
+    <string name="notif_channel_desc">یادآورهای محلی ثبت‌شده توسط کاربر</string>
+
+    <!-- About -->
+    <string name="about_privacy_summary">کاملاً رایگان برای کاربر • ذخیره‌سازی محلی آفلاین (Room/SQLite) • بدون تبلیغات، ردیاب، آنالیتیکس، حساب اجباری یا سرور ابری.</string>
+    <string name="about_version_format">نسخه %1$s (ویرایش %2$s)</string>
+    <string name="about_licenses_title">فونت و کتابخانه‌های متن‌باز</string>
+    <string name="about_licenses_body">• فونت وزیرمتن (Vazirmatn) — مجوز SIL Open Font License 1.1 (باندل محلی بدون دانلود آنلاین)\n• کتابخانه‌های Android Jetpack (Compose, Room, DataStore, WorkManager, Media3, Browser) — مجوز Apache 2.0\n• زبان Kotlin و کتابخانه‌های Coroutines / Serialization — مجوز Apache 2.0</string>
+    <!-- نشان و شعار رسمی NOTO 1.3.0 -->
+    <string name="app_slogan">همه‌چی سر جای خودش</string>
+    <string name="app_version_display">NOTO 1.3.0</string>
+    <string name="onboarding_title">به نوتو خوش آمدی</string>
+    <string name="onboarding_subtitle">همه‌چی سر جای خودش</string>
+    <string name="onboarding_privacy">کارها، یادداشت‌ها، علاقه‌مندی‌ها و دخل و خرج فقط روی همین گوشی می‌مانند. امکانات اصلی برنامه بدون اینترنت هم کار می‌کند.</string>
+    <string name="onboarding_name_label">اسم شما</string>
+    <string name="onboarding_name_hint">اسمت را بنویس…</string>
+    <string name="onboarding_choose_avatar">کاراکتر فانتزی خودت را انتخاب کن</string>
+    <string name="onboarding_create_profile">ساخت پروفایل و شروع</string>
+    <string name="profile_reset">شروع دوباره پروفایل و خوش‌آمدگویی</string>
+    <string name="profile_reset_confirm_title">پروفایل دوباره تنظیم شود؟</string>
+    <string name="profile_reset_confirm_message">دفعات بعد صفحهٔ خوش‌آمدگویی را دوباره می‌بینی. کارها، یادداشت‌ها، علاقه‌مندی‌ها و تراکنش‌های مالی‌ات حذف نمی‌شوند.</string>
+    <string name="onboarding_name_required">برای ادامه نام خودت را وارد کن.</string>
+    <string name="sweet_thoughts_title">افکار شیرین</string>
+    <string name="sweet_thoughts_subtitle">مجموعه‌ای آرام از فکرها، مقاله‌ها و منابع آموزشی منتخب سازنده</string>
+    <string name="sweet_thoughts_manifest_url">آدرس منبع محتوا (فایل عمومی JSON با HTTPS)</string>
+    <string name="sweet_thoughts_manifest_hint">https://your-project.pages.dev/manifest.json</string>
+    <string name="sweet_thoughts_save_source">ذخیره آدرس منبع</string>
+    <string name="sweet_thoughts_refresh">دریافت محتوای منتشرشده</string>
+    <string name="sweet_thoughts_refreshing">در حال دریافت محتوای اشتراکی…</string>
+    <string name="sweet_thoughts_source_missing">برای دریافت، آدرس منبع محتوا را در تنظیمات وارد کن. مقاله‌هایی که قبلاً کش شده‌اند آفلاین در دسترس می‌مانند.</string>
+    <string name="sweet_thoughts_empty">هنوز فکری در این منبع منتشر نشده. وقتی آنلاین شدی «دریافت محتوا» را بزن.</string>
+    <string name="sweet_thoughts_error">به‌روزرسانی محتوای اشتراکی انجام نشد. اینترنت را بررسی و دوباره تلاش کن؛ نسخهٔ آفلاین قبلی محفوظ است.</string>
+    <string name="sweet_thoughts_cached">آخرین محتوای ذخیره‌شده روی همین گوشی نمایش داده می‌شود.</string>
+    <string name="sweet_thoughts_category">دسته: %1$s</string>
+    <string name="sweet_thoughts_published">تاریخ انتشار: %1$s</string>
+    <string name="sweet_thoughts_read">خواندن مقاله</string>
+    <string name="sweet_thoughts_open_link">باز کردن لینک HTTPS</string>
+    <string name="sweet_thoughts_download_pdf">دریافت PDF برای مطالعهٔ آفلاین</string>
+    <string name="sweet_thoughts_download_image">ذخیرهٔ تصویر روی گوشی</string>
+    <string name="sweet_thoughts_downloaded">برای مطالعهٔ آفلاین ذخیره شده</string>
+    <string name="sweet_thoughts_media_usage">رسانه‌های افکار شیرین ذخیره‌شده: %1$s</string>
+    <string name="sweet_thoughts_remove_download">حذف فایل محلی</string>
+    <string name="sweet_thoughts_preview_image">پیش‌نمایش تصویر</string>
+    <string name="sweet_thoughts_security">فقط لینک HTTPS پذیرفته می‌شود. مقاله‌ها متن ساده/Markdown هستند؛ HTML یا اسکریپت اجرا نمی‌شود. یادداشت‌ها، کارها و دخل و خرج شما هیچ‌وقت بارگذاری نمی‌شوند.</string>
+    <string name="sweet_thoughts_owner_guide">راهنمای انتشار محتوا</string>
+    <string name="podcast_play_pause">پخش یا مکث</string>
+    <string name="podcast_seek">موقعیت پخش صدا</string>
+    <string name="podcast_buffering">در حال بارگیری صدا…</string>
+    <string name="podcast_duration_unknown">مدت زمان نامشخص</string>
+    <string name="podcast_playback_error">پخش انجام نشد. اینترنت را بررسی یا یک قسمت دانلودشده را پخش کن.</string>
+    <string name="podcast_background_note">پس از شروع پخش، صدا با کنترل‌های رسانهٔ اندروید در پس‌زمینه ادامه پیدا می‌کند. با Stop جلسهٔ پخش آزاد می‌شود.</string>
+    <string name="about_creator_name">Nima Vaziri</string>
+</resources>
