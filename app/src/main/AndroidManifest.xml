@@ -3,10 +3,8 @@
 
     <!-- Requested at runtime on Android 13+ ONLY when the user first sets a reminder -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
     <!-- Exact reminder only when the user asks; inexact AlarmManager fallback otherwise. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-
     <!-- Needed to reschedule future local reminders after reboot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -34,7 +32,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.Noto.Starting"
+            android:theme="@style/Theme.Noto.Splash"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -58,5 +56,4 @@
             </intent-filter>
         </receiver>
     </application>
-
 </manifest>
