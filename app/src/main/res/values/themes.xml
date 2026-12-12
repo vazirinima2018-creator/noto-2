@@ -4,4 +4,11 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+
+    <style name="Theme.Noto.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#FFF7F8F5</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_noto_splash</item>
+        <item name="windowSplashScreenIconBackgroundColor">#FFF7F8F5</item>
+        <item name="postSplashScreenTheme">@style/Theme.Noto</item>
+    </style>
 </resources>
