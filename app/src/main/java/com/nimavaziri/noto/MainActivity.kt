@@ -1,13 +1,15 @@
 package com.nimavaziri.noto
 
 import android.os.Bundle
-import android.os.SystemClock
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.os.LocaleListCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -15,25 +17,20 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nimavaziri.noto.online.FlavorOnlineGateway
 import com.nimavaziri.noto.ui.NotoApp
 import com.nimavaziri.noto.ui.NotoViewModel
+import com.nimavaziri.noto.ui.SplashScreen
 import com.nimavaziri.noto.ui.theme.NotoTheme
-import kotlinx.coroutines.delay
 
 class MainActivity : AppCompatActivity() {
-
-    companion object {
-        // حداقل مدت نمایش صفحه‌ی شروع (میلی‌ثانیه)
-        private const val MIN_SPLASH_DURATION_MS = 2000L
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
-        val splashScreen = installSplashScreen()
+        // صفحه‌ی شروع سیستمی فقط چند ثانیه کوتاه دیده شود
+        val systemSplash = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val startedAt = SystemClock.elapsedRealtime()
+        var showSystemSplash = true
+        systemSplash.setKeepOnScreenCondition { showSystemSplash }
+
         val app = application as NotoApplication
-        var keepSplashVisible = true
-        splashScreen.setKeepOnScreenCondition { keepSplashVisible }
 
         setContent {
             val vm: NotoViewModel = viewModel(
@@ -47,15 +44,10 @@ class MainActivity : AppCompatActivity() {
             val appReady by vm.appReady.collectAsStateWithLifecycle()
             val prefs by vm.preferences.collectAsStateWithLifecycle()
 
+            // پس از آماده شدن، صفحه‌ی شروع سیستمی را ببند
             LaunchedEffect(appReady, prefs.isLoaded) {
                 if (appReady && prefs.isLoaded) {
-                    // اگر اپ زودتر آماده شد، تا رسیدن به ۲ ثانیه صبر کن
-                    val elapsed = SystemClock.elapsedRealtime() - startedAt
-                    val remaining = MIN_SPLASH_DURATION_MS - elapsed
-                    if (remaining > 0) {
-                        delay(remaining)
-                    }
-                    keepSplashVisible = false
+                    showSystemSplash = false
                 }
             }
 
@@ -66,14 +58,24 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            // نمایش صفحه‌ی شروع سفارشی خودمان به مدت ۲ ثانیه
+            var customSplashDone by remember { mutableStateOf(false) }
+
             NotoTheme(
                 themePreference = prefs.theme,
                 isPersian = prefs.languageTag.startsWith("fa")
             ) {
-                NotoApp(
-                    viewModel = vm,
-                    onlineGateway = FlavorOnlineGateway
-                )
+                if (!customSplashDone) {
+                    SplashScreen(
+                        durationMillis = 2000L,
+                        onFinish = { customSplashDone = true }
+                    )
+                } else {
+                    NotoApp(
+                        viewModel = vm,
+                        onlineGateway = FlavorOnlineGateway
+                    )
+                }
             }
         }
     }
