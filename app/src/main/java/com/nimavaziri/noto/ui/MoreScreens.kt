@@ -24,9 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,7 +40,6 @@ import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestaurantMenu
@@ -164,9 +160,16 @@ private data class MoreMenuItem(
 @Composable
 private fun MoreMenuHub(
     viewModel: NotoViewModel,
-    onNavigate: (DetailScreenType) -> Unit
+    onNavigate = (DetailScreenType) -> Unit
 ) {
-    val prefs by viewModel.preferences.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val sharedPrefs = remember { context.getSharedPreferences("noto_user_profile", Context.MODE_PRIVATE) }
+
+    var userName by remember { mutableStateOf(sharedPrefs.getString("user_name", "کاربر نوتو") ?: "کاربر نوتو") }
+    var userRole by remember { mutableStateOf(sharedPrefs.getString("user_role", "") ?: "") }
+    var userBio by remember { mutableStateOf(sharedPrefs.getString("user_bio", "") ?: "") }
+    var userAvatarPath by remember { mutableStateOf(sharedPrefs.getString("user_avatar_path", "") ?: "") }
+
     var showEditProfileDialog by remember { mutableStateOf(false) }
 
     val items = listOf(
@@ -223,8 +226,8 @@ private fun MoreMenuHub(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ProfileAvatarView(
-                            imagePath = prefs.avatarId,
-                            fallbackName = prefs.fullName,
+                            imagePath = userAvatarPath,
+                            fallbackName = userName,
                             size = 60
                         )
 
@@ -232,21 +235,21 @@ private fun MoreMenuHub(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = prefs.fullName.ifBlank { stringResource(R.string.more_profile) },
+                                text = userName.ifBlank { stringResource(R.string.more_profile) },
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
-                            if (prefs.roleTitle.isNotBlank()) {
+                            if (userRole.isNotBlank()) {
                                 Text(
-                                    text = prefs.roleTitle,
+                                    text = userRole,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
-                            if (prefs.bioMotto.isNotBlank()) {
+                            if (userBio.isNotBlank()) {
                                 Text(
-                                    text = prefs.bioMotto,
+                                    text = userBio,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -338,12 +341,24 @@ private fun MoreMenuHub(
 
     if (showEditProfileDialog) {
         EditProfileDialog(
-            currentName = prefs.fullName,
-            currentRole = prefs.roleTitle,
-            currentBio = prefs.bioMotto,
-            currentAvatarPath = prefs.avatarId,
+            currentName = userName,
+            currentRole = userRole,
+            currentBio = userBio,
+            currentAvatarPath = userAvatarPath,
             onDismiss = { showEditProfileDialog = false },
             onSave = { newName, newRole, newBio, newAvatarPath ->
+                userName = newName
+                userRole = newRole
+                userBio = newBio
+                userAvatarPath = newAvatarPath
+
+                sharedPrefs.edit()
+                    .putString("user_name", newName)
+                    .putString("user_role", newRole)
+                    .putString("user_bio", newBio)
+                    .putString("user_avatar_path", newAvatarPath)
+                    .apply()
+
                 viewModel.updateUserProfile(
                     fullName = newName,
                     roleTitle = newRole,
@@ -366,7 +381,6 @@ fun ProfileAvatarView(
     fallbackName: String,
     size: Int = 60
 ) {
-    val context = LocalContext.current
     val imageBitmap by produceState<ImageBitmap?>(initialValue = null, imagePath) {
         value = withContext(Dispatchers.IO) {
             if (imagePath.isNotBlank() && File(imagePath).exists()) {
