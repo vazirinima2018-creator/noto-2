@@ -1,1257 +1,927 @@
 package com.nimavaziri.noto.ui
 
-import android.content.Context
 import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.OpenInBrowser
-import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.RestaurantMenu
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.unit.sp
 import com.nimavaziri.noto.R
-import com.nimavaziri.noto.data.preferences.DEFAULT_SWEET_THOUGHTS_MANIFEST_URL
-import com.nimavaziri.noto.data.preferences.ThemePreference
-import com.nimavaziri.noto.data.preferences.UserPreferences
-import com.nimavaziri.noto.domain.sweetthoughts.SweetThoughtManifestValidator
-import com.nimavaziri.noto.domain.text.PersianNormalizer
-import com.nimavaziri.noto.online.OnlineGateway
+import com.nimavaziri.noto.data.model.Habit
 import kotlinx.coroutines.launch
 
-enum class MoreDestination {
-    SWEET_THOUGHTS,
-    PODCAST,
-    ONLINE_TOOLS,
-    BACKUP_RESTORE,
-    SETTINGS,
-    ABOUT
-}
-
-private fun isNetworkConnected(context: Context): Boolean {
-    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
-    val network = cm.activeNetwork ?: return false
-    val caps = cm.getNetworkCapabilities(network) ?: return false
-    return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-}
-
-private fun formatMillis(ms: Long, isPersian: Boolean): String {
-    if (ms <= 0L) return if (isPersian) "۰۰:۰۰" else "00:00"
-    val totalSec = ms / 1000L
-    val mins = totalSec / 60L
-    val secs = totalSec % 60L
-    val raw = "%02d:%02d".format(mins, secs)
-    return if (isPersian) PersianNormalizer.toPersianDigits(raw) else raw
+enum class DetailScreenType {
+    HABITS, FOCUS, MEAL_PLANNER, AI_TOOLS, PODCASTS, SETTINGS, ABOUT, TRASH
 }
 
 @Composable
-fun MoreContainerScreen(
-    destination: MoreDestination?,
-    onSelectDestination: (MoreDestination?) -> Unit,
-    viewModel: NotoViewModel,
-    onlineGateway: OnlineGateway,
-    prefs: UserPreferences,
-    onEditProfile: () -> Unit
+fun MoreScreens(
+    viewModel: MainViewModel,
+    modifier: Modifier = Modifier
 ) {
-    if (destination != null) {
-        BackHandler { onSelectDestination(null) }
-    }
-    val isPersian = prefs.languageTag.startsWith("fa")
+    val activeScreen by viewModel.activeDetailScreen.collectAsState()
 
-    when (destination) {
-        null -> MoreRootList(
-            prefs = prefs,
-            isPersian = isPersian,
-            onEditProfile = onEditProfile,
-            onSelect = onSelectDestination
-        )
-        MoreDestination.SWEET_THOUGHTS -> SweetThoughtsScreen(
-            viewModel = viewModel,
-            onlineGateway = onlineGateway,
-            isPersian = isPersian,
-            onBack = { onSelectDestination(null) }
-        )
-        MoreDestination.PODCAST -> PodcastScreen(
-            viewModel = viewModel,
-            onlineGateway = onlineGateway,
-            isPersian = isPersian,
-            onBack = { onSelectDestination(null) }
-        )
-        MoreDestination.ONLINE_TOOLS -> OnlineToolsScreen(
-            onlineGateway = onlineGateway,
-            isPersian = isPersian,
-            onOpenSweetThoughts = { onSelectDestination(MoreDestination.SWEET_THOUGHTS) },
-            onBack = { onSelectDestination(null) }
-        )
-        MoreDestination.BACKUP_RESTORE -> BackupRestoreScreen(
-            viewModel = viewModel,
-            onBack = { onSelectDestination(null) }
-        )
-        MoreDestination.SETTINGS -> SettingsScreen(
-            viewModel = viewModel,
-            onBack = { onSelectDestination(null) }
-        )
-        MoreDestination.ABOUT -> AboutScreen(
-            onBack = { onSelectDestination(null) }
-        )
+    BackHandler(enabled = activeScreen != null) {
+        viewModel.closeDetailScreen()
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        when (activeScreen) {
+            null -> MoreMenuHub(
+                onNavigate = { screenType -> viewModel.openDetailScreen(screenType) }
+            )
+            DetailScreenType.HABITS -> HabitsScreen(
+                viewModel = viewModel,
+                onBack = { viewModel.closeDetailScreen() }
+            )
+            DetailScreenType.FOCUS -> FocusTimerScreen(
+                viewModel = viewModel,
+                onBack = { viewModel.closeDetailScreen() }
+            )
+            DetailScreenType.MEAL_PLANNER -> MealPlannerPlaceholderScreen(
+                onBack = { viewModel.closeDetailScreen() }
+            )
+            DetailScreenType.AI_TOOLS -> AiToolsScreen(
+                onBack = { viewModel.closeDetailScreen() }
+            )
+            DetailScreenType.PODCASTS -> PodcastPlayerScreen(
+                onBack = { viewModel.closeDetailScreen() }
+            )
+            DetailScreenType.SETTINGS -> SettingsScreen(
+                viewModel = viewModel,
+                onBack = { viewModel.closeDetailScreen() }
+            )
+            DetailScreenType.ABOUT -> AboutScreen(
+                onBack = { viewModel.closeDetailScreen() }
+            )
+            DetailScreenType.TRASH -> TrashScreen(
+                viewModel = viewModel,
+                onBack = { viewModel.closeDetailScreen() }
+            )
+        }
     }
 }
 
+private data class MoreMenuItem(
+    val type: DetailScreenType,
+    val titleRes: Int,
+    val icon: ImageVector,
+    val color: Color
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MoreRootList(
-    prefs: UserPreferences,
-    isPersian: Boolean,
-    onEditProfile: () -> Unit,
-    onSelect: (MoreDestination) -> Unit
+private fun MoreMenuHub(
+    onNavigate: (DetailScreenType) -> Unit
 ) {
     val items = listOf(
-        Triple(MoreDestination.SWEET_THOUGHTS, Icons.Rounded.AutoAwesome, R.string.sweet_thoughts_title to R.string.sweet_thoughts_subtitle),
-        Triple(MoreDestination.PODCAST, Icons.Rounded.Headphones, R.string.more_podcast_title to R.string.more_podcast_sub),
-        Triple(MoreDestination.ONLINE_TOOLS, Icons.Rounded.OpenInBrowser, R.string.more_online_title to R.string.more_online_sub),
-        Triple(MoreDestination.BACKUP_RESTORE, Icons.Rounded.Backup, R.string.more_backup_title to R.string.more_backup_sub),
-        Triple(MoreDestination.SETTINGS, Icons.Rounded.Settings, R.string.more_settings_title to R.string.more_settings_sub),
-        Triple(MoreDestination.ABOUT, Icons.Rounded.Info, R.string.more_about_title to R.string.more_about_sub)
+        MoreMenuItem(DetailScreenType.HABITS, R.string.more_habits, Icons.Rounded.CheckCircle, Color(0xFF286B5D)),
+        MoreMenuItem(DetailScreenType.FOCUS, R.string.more_focus, Icons.Rounded.Timer, Color(0xFFC05621)),
+        MoreMenuItem(DetailScreenType.MEAL_PLANNER, R.string.more_meal_planner, Icons.Rounded.RestaurantMenu, Color(0xFF2E7D32)),
+        MoreMenuItem(DetailScreenType.AI_TOOLS, R.string.more_ai_tools, Icons.Rounded.AutoAwesome, Color(0xFF5E35B1)),
+        MoreMenuItem(DetailScreenType.PODCASTS, R.string.more_podcasts, Icons.Rounded.Headphones, Color(0xFFD81B60)),
+        MoreMenuItem(DetailScreenType.TRASH, R.string.more_trash, Icons.Rounded.DeleteOutline, Color(0xFF757575)),
+        MoreMenuItem(DetailScreenType.SETTINGS, R.string.more_settings, Icons.Rounded.Settings, Color(0xFF37474F)),
+        MoreMenuItem(DetailScreenType.ABOUT, R.string.more_about, Icons.Rounded.Info, Color(0xFF1565C0))
     )
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            UserProfileBannerCard(
-                prefs = prefs,
-                isPersian = isPersian,
-                pageContextLabel = if (isPersian) "پروفایلِ" else "Profile:",
-                onEditClick = onEditProfile
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.more_title),
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
             )
         }
-        items(items) { (dest, icon, resPair) ->
-            MoreMenuItem(
-                icon = icon,
-                title = stringResource(resPair.first),
-                subtitle = stringResource(resPair.second),
-                onClick = { onSelect(dest) }
-            )
+    ) { padding ->
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = 24.dp
+            ),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            items(items) { item ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(110.dp)
+                        .clickable { onNavigate(item.type) },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(item.color.copy(alpha = 0.15f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = item.icon,
+                                contentDescription = null,
+                                tint = item.color,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        Text(
+                            text = stringResource(item.titleRes),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MoreMenuItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit
+private fun HabitsScreen(
+    viewModel: MainViewModel,
+    onBack: () -> Unit
 ) {
-    OutlinedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 64.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
+    val habits by viewModel.habits.collectAsState()
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.more_habits), fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { showAddDialog = true },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null)
+            }
+        }
+    ) { padding ->
+        if (habits.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = stringResource(R.string.today_no_habits),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun SubScreenHeader(title: String, onBack: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        TextButton(
-            onClick = onBack,
-            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-        ) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
-            Spacer(Modifier.width(4.dp))
-            Text(stringResource(R.string.action_close))
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-/* ============================================================================
-   MODULE 6: PODCASTS (Library, RSS, Play/Pause/Seek/Progress/Duration, Offline)
-   ============================================================================ */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PodcastScreen(
-    viewModel: NotoViewModel,
-    onlineGateway: OnlineGateway,
-    isPersian: Boolean,
-    onBack: () -> Unit
-) {
-    val context = LocalContext.current
-    val feeds by viewModel.podcastFeeds.collectAsStateWithLifecycle()
-    val episodes by viewModel.podcastEpisodes.collectAsStateWithLifecycle()
-    val playback by viewModel.playback.collectAsStateWithLifecycle()
-    val isLoading by viewModel.podcastLoading.collectAsStateWithLifecycle()
-    val podcastError by viewModel.podcastError.collectAsStateWithLifecycle()
-    val downloadingId by viewModel.downloadingEpisodeId.collectAsStateWithLifecycle()
-
-    var castboxQuery by rememberSaveable { mutableStateOf("") }
-    var rssUrl by rememberSaveable { mutableStateOf("") }
-    var urlError by rememberSaveable { mutableStateOf<String?>(null) }
-
-    val totalBytes = episodes.sumOf { it.localBytes }
-    val storageFormatted = "%.2f MB".format(totalBytes / (1024.0 * 1024.0))
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item { SubScreenHeader(stringResource(R.string.more_podcast_title), onBack) }
-
-        // Active Media3 Playback Controller Card
-        if (playback.mediaId != null || playback.isBuffering || playback.error != null) {
-            item {
-                OutlinedCard(
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = playback.title.ifBlank { stringResource(R.string.more_podcast_title) },
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        if (playback.isBuffering) {
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                            Text(
-                                text = stringResource(R.string.podcast_buffering),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        if (playback.error != null) {
-                            Text(
-                                text = playback.error ?: stringResource(R.string.podcast_playback_error),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                        val durationMs = playback.durationMs.coerceAtLeast(0L)
-                        var dragFraction by remember(playback.mediaId, playback.positionMs) {
-                            mutableFloatStateOf(
-                                if (durationMs > 0L) (playback.positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
-                            )
-                        }
-                        if (durationMs > 0L) {
-                            Slider(
-                                value = dragFraction,
-                                onValueChange = { dragFraction = it },
-                                onValueChangeFinished = {
-                                    viewModel.seekPlayback((dragFraction * durationMs).toLong())
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = formatMillis(playback.positionMs, isPersian),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                                Text(
-                                    text = formatMillis(durationMs, isPersian),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
-                        } else if (!playback.isBuffering && playback.error == null) {
-                            Text(
-                                text = "${formatMillis(playback.positionMs, isPersian)} • ${stringResource(R.string.podcast_duration_unknown)}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Button(
-                                onClick = {
-                                    if (playback.isPlaying) viewModel.pausePlayback()
-                                    else viewModel.resumePlayback()
-                                },
-                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    contentDescription = stringResource(R.string.podcast_play_pause)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    if (playback.isPlaying) {
-                                        if (isPersian) "مکث" else "Pause"
-                                    } else {
-                                        if (isPersian) "ادامه پخش" else "Resume"
-                                    }
-                                )
-                            }
-                            OutlinedButton(
-                                onClick = { viewModel.stopPlayback() },
-                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                            ) {
-                                Icon(Icons.Rounded.Stop, contentDescription = null)
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.podcast_stop))
-                            }
-                        }
-                        Text(
-                            text = stringResource(R.string.podcast_background_note),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-
-        if (!onlineGateway.isOnlineFlavor) {
-            item {
-                OutlinedCard(shape = RoundedCornerShape(16.dp)) {
-                    Text(
-                        text = stringResource(R.string.podcast_offline_flavor_notice),
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
-            }
         } else {
-            item {
-                OutlinedCard(shape = RoundedCornerShape(16.dp)) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = rssUrl,
-                            onValueChange = { rssUrl = it; urlError = null },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text(stringResource(R.string.podcast_rss_label)) },
-                            placeholder = { Text("https://...") },
-                            isError = urlError != null,
-                            supportingText = urlError?.let { msg -> { Text(msg) } },
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                        Button(
-                            onClick = {
-                                val check = runCatching { SweetThoughtManifestValidator.requireSafeHttpsUrl(rssUrl) }
-                                if (check.isFailure) {
-                                    urlError = check.exceptionOrNull()?.message
-                                } else if (!isNetworkConnected(context)) {
-                                    urlError = if (isPersian) "اتصال اینترنت برقرار نیست." else "No internet connection."
-                                } else {
-                                    viewModel.fetchPodcastRss(rssUrl)
-                                }
-                            },
-                            enabled = rssUrl.isNotBlank() && !isLoading,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 48.dp),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            if (isLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                                Spacer(Modifier.width(8.dp))
-                            }
-                            Text(stringResource(R.string.podcast_add_rss))
-                        }
-                        if (podcastError != null) {
-                            Text(
-                                text = podcastError ?: "",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.podcast_data_note),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            item {
-                OutlinedCard(shape = RoundedCornerShape(16.dp)) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = castboxQuery,
-                            onValueChange = { castboxQuery = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text(stringResource(R.string.podcast_castbox_btn)) },
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                        Button(
-                            onClick = { onlineGateway.openCastboxDiscovery(context, castboxQuery) },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.secondary,
-                                contentColor = MaterialTheme.colorScheme.onSecondary
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 48.dp),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text(stringResource(R.string.podcast_castbox_btn))
-                        }
-                        Text(
-                            text = stringResource(R.string.podcast_castbox_explain),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-
-        if (feeds.isNotEmpty()) {
-            item {
-                Text(
-                    text = if (isPersian) "کتابخانهٔ پادکست‌های ذخیره‌شده" else "Saved Podcast Library",
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
-            items(feeds, key = { "feed_${it.id}" }) { feed ->
-                val feedEpisodes = episodes.filter { it.feedId == feed.id }
-                OutlinedCard(shape = RoundedCornerShape(16.dp)) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(feed.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                            if (onlineGateway.isOnlineFlavor) {
-                                IconButton(
-                                    onClick = { viewModel.fetchPodcastRss(feed.feedUrl) },
-                                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                ) {
-                                    Icon(Icons.Rounded.Refresh, contentDescription = if (isPersian) "تازه‌سازی" else "Refresh")
-                                }
-                            }
-                        }
-                        if (feed.description.isNotBlank()) {
-                            Text(
-                                text = feed.description,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Text(
-                            text = if (isPersian) "${PersianNormalizer.toPersianDigits(feedEpisodes.size.toString())} قسمت" else "${feedEpisodes.size} episodes",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            }
-        }
-
-        item {
-            Text(
-                text = stringResource(R.string.podcast_storage_used, storageFormatted),
-                style = MaterialTheme.typography.labelLarge
-            )
-        }
-
-        if (episodes.isEmpty()) {
-            item {
-                OutlinedCard(shape = RoundedCornerShape(16.dp)) {
-                    Text(
-                        text = if (isPersian) {
-                            "هنوز پادکستی اضافه نکرده‌ای. نشانی یک فید RSS عمومی با HTTPS را در بالا وارد کن تا قسمت‌ها نمایش داده شوند."
-                        } else {
-                            "No podcast episodes yet. Enter a public HTTPS RSS feed URL above to load episodes."
-                        },
-                        modifier = Modifier.padding(16.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        } else {
-            items(episodes, key = { it.id }) { ep ->
-                val mediaId = "ep_${ep.id}"
-                val isCurrent = playback.mediaId == mediaId
-                val isEpDownloading = downloadingId == ep.id
-                OutlinedCard(shape = RoundedCornerShape(16.dp)) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(ep.title, style = MaterialTheme.typography.titleMedium)
-                        val meta = buildList {
-                            if (ep.publishedText.isNotBlank()) add(ep.publishedText)
-                            ep.durationSeconds?.let { sec -> add(formatMillis(sec * 1000L, isPersian)) }
-                            if (ep.localFilePath != null) add(if (isPersian) "ذخیره آفلاین" else "Downloaded")
-                        }.joinToString(" • ")
-                        if (meta.isNotBlank()) {
-                            Text(meta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            val canPlay = ep.localFilePath != null || onlineGateway.isOnlineFlavor
-                            if (canPlay) {
-                                Button(
-                                    onClick = {
-                                        if (isCurrent && playback.isPlaying) viewModel.pausePlayback()
-                                        else if (isCurrent && playback.isPaused) viewModel.resumePlayback()
-                                        else viewModel.playEpisode(ep)
-                                    },
-                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                                ) {
-                                    Text(
-                                        when {
-                                            isCurrent && playback.isPlaying -> if (isPersian) "مکث" else "Pause"
-                                            isCurrent && playback.isPaused -> if (isPersian) "ادامه" else "Resume"
-                                            ep.localFilePath != null -> stringResource(R.string.podcast_play_offline)
-                                            else -> stringResource(R.string.podcast_stream)
-                                        }
-                                    )
-                                }
-                            }
-                            if (onlineGateway.isOnlineFlavor && ep.localFilePath == null) {
-                                OutlinedButton(
-                                    onClick = { viewModel.downloadEpisode(ep) },
-                                    enabled = !isEpDownloading,
-                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                                ) {
-                                    Text(
-                                        if (isEpDownloading) {
-                                            if (isPersian) "در حال دانلود…" else "Downloading…"
-                                        } else {
-                                            stringResource(R.string.podcast_download)
-                                        }
-                                    )
-                                }
-                            }
-                            if (ep.localFilePath != null) {
-                                OutlinedButton(
-                                    onClick = { viewModel.deleteDownloadedEpisode(ep) },
-                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                                ) {
-                                    Text(
-                                        stringResource(R.string.podcast_delete_file),
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/* ============================================================================
-   MODULE 5: ONLINE TOOLS (Validated HTTPS Custom Tabs + Network Status + No Fakes)
-   ============================================================================ */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun OnlineToolsScreen(
-    onlineGateway: OnlineGateway,
-    isPersian: Boolean,
-    onOpenSweetThoughts: () -> Unit,
-    onBack: () -> Unit
-) {
-    val context = LocalContext.current
-    var customUrl by rememberSaveable { mutableStateOf("") }
-    var urlError by rememberSaveable { mutableStateOf<String?>(null) }
-    var lastStatus by rememberSaveable { mutableStateOf<String?>(null) }
-    val networkOnline = remember(customUrl) { isNetworkConnected(context) }
-
-    fun launchSafe(url: String, label: String) {
-        if (!isNetworkConnected(context)) {
-            urlError = if (isPersian) {
-                "اینترنت در دسترس نیست. پس از اتصال دوباره تلاش کنید."
-            } else {
-                "No internet connection. Reconnect and try again."
-            }
-            return
-        }
-        val validated = runCatching { SweetThoughtManifestValidator.requireSafeHttpsUrl(url) }
-        if (validated.isFailure) {
-            urlError = validated.exceptionOrNull()?.message
-            return
-        }
-        onlineGateway.openExternalCustomTab(context, validated.getOrThrow().toASCIIString())
-            .onSuccess {
-                urlError = null
-                lastStatus = if (isPersian) "«$label» در تب امن مرورگر باز شد." else "Opened $label in Custom Tab."
-            }
-            .onFailure { err ->
-                urlError = err.message ?: if (isPersian) "مرورگر برای بازکردن لینک پیدا نشد." else "Could not open browser tab."
-            }
-    }
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item { SubScreenHeader(stringResource(R.string.more_online_title), onBack) }
-
-        if (!onlineGateway.isOnlineFlavor) {
-            item {
-                OutlinedCard(shape = RoundedCornerShape(16.dp)) {
-                    Text(
-                        text = stringResource(R.string.online_offline_flavor_notice),
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
-            }
-        } else {
-            item {
-                Surface(
-                    color = if (networkOnline) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = if (networkOnline) {
-                            if (isPersian) "وضعیت شبکه: متصل — تمام پیوندها از طریق HTTPS و Custom Tabs باز می‌شوند."
-                            else "Network status: Connected — links open via HTTPS Custom Tabs."
-                        } else {
-                            if (isPersian) "وضعیت شبکه: آفلاین — ابزارهای وب نیازمند اتصال اینترنت هستند؛ کارها و یادداشت‌ها بدون اینترنت فعال‌اند."
-                            else "Network status: Offline — web tools require internet while tasks & notes work offline."
-                        },
-                        modifier = Modifier.padding(14.dp),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-
-            if (lastStatus != null) {
-                item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = lastStatus ?: "",
-                            modifier = Modifier.padding(14.dp),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-            }
-
-            item {
-                OutlinedCard(shape = RoundedCornerShape(16.dp)) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Button(
-                            onClick = {
-                                launchSafe(context.getString(R.string.chatgpt_official_url), "ChatGPT")
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 52.dp),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Text(stringResource(R.string.online_open_chatgpt))
-                        }
-                        Text(
-                            text = stringResource(R.string.online_honest_notice),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            // Free curated public web tools (zero paid APIs)
-            item {
-                OutlinedCard(shape = RoundedCornerShape(16.dp)) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = if (isPersian) "ابزارهای رایگان و بخش افکار شیرین" else "Free Web Shortcuts & Sweet Thoughts",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = onOpenSweetThoughts,
-                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                            ) {
-                                Text(stringResource(R.string.sweet_thoughts_title))
-                            }
-                            OutlinedButton(
-                                onClick = { launchSafe("https://fa.wikipedia.org/", "ویکی‌پدیا فارسی") },
-                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                            ) {
-                                Text(if (isPersian) "ویکی‌پدیا فارسی" else "Persian Wikipedia")
-                            }
-                            OutlinedButton(
-                                onClick = { launchSafe("https://duckduckgo.com/", "DuckDuckGo") },
-                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                            ) {
-                                Text("DuckDuckGo")
-                            }
-                        }
-                    }
-                }
-            }
-
-            item {
-                OutlinedCard(shape = RoundedCornerShape(16.dp)) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = customUrl,
-                            onValueChange = { customUrl = it; urlError = null },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text(stringResource(R.string.online_custom_url_label)) },
-                            placeholder = { Text("https://example.com") },
-                            isError = urlError != null,
-                            supportingText = urlError?.let { msg -> { Text(msg) } },
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                        OutlinedButton(
-                            onClick = { launchSafe(customUrl, customUrl.trim()) },
-                            enabled = customUrl.isNotBlank(),
-                            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text(stringResource(R.string.online_open_url))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/* ============================================================================
-   BACKUP & RESTORE
-   ============================================================================ */
-@Composable
-private fun BackupRestoreScreen(
-    viewModel: NotoViewModel,
-    onBack: () -> Unit
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val preview by viewModel.backupPreview.collectAsStateWithLifecycle()
-
-    val exportJsonLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
-    ) { uri: Uri? ->
-        if (uri != null) {
-            scope.launch {
-                val jsonText = viewModel.buildJsonBackup()
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(jsonText.toByteArray(Charsets.UTF_8))
-                }
-            }
-        }
-    }
-
-    val exportMdLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/markdown")
-    ) { uri: Uri? ->
-        if (uri != null) {
-            scope.launch {
-                val mdText = viewModel.buildMarkdownExport()
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(mdText.toByteArray(Charsets.UTF_8))
-                }
-            }
-        }
-    }
-
-    val importJsonLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            if (!raw.isNullOrBlank()) {
-                viewModel.inspectBackupJson(raw)
-            }
-        }
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item { SubScreenHeader(stringResource(R.string.more_backup_title), onBack) }
-
-        item {
-            OutlinedCard(shape = RoundedCornerShape(16.dp)) {
-                Text(
-                    text = stringResource(R.string.backup_safety_note),
-                    modifier = Modifier.padding(16.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        item {
-            Button(
-                onClick = { exportJsonLauncher.launch("noto_backup_v2.json") },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 52.dp),
-                shape = RoundedCornerShape(16.dp)
+            LazyColumn(
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = padding.calculateTopPadding() + 8.dp,
+                    bottom = 24.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxSize()
             ) {
-                Text(stringResource(R.string.backup_export_json))
-            }
-        }
-
-        item {
-            OutlinedButton(
-                onClick = { importJsonLauncher.launch(arrayOf("application/json", "text/*")) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 52.dp),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text(stringResource(R.string.backup_import_json))
-            }
-        }
-
-        item {
-            OutlinedButton(
-                onClick = { exportMdLauncher.launch("noto_export.md") },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 52.dp),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text(stringResource(R.string.backup_export_md))
-            }
-        }
-
-        preview?.let { p ->
-            item {
-                OutlinedCard(
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            stringResource(R.string.backup_preview_title, p.schemaVersion),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Text(
-                            stringResource(
-                                R.string.backup_preview_counts,
-                                p.projectCount,
-                                p.noteCount,
-                                p.taskCount,
-                                p.linkedTaskNotePairs
-                            )
-                        )
-                        Button(
-                            onClick = { viewModel.confirmRestoreBackup(replaceExisting = false) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 48.dp)
-                        ) {
-                            Text(stringResource(R.string.backup_confirm_merge))
-                        }
-                        OutlinedButton(
-                            onClick = { viewModel.confirmRestoreBackup(replaceExisting = true) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 48.dp)
-                        ) {
-                            Text(
-                                stringResource(R.string.backup_confirm_replace),
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                        TextButton(onClick = viewModel::dismissBackupPreview) {
-                            Text(stringResource(R.string.action_cancel))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/* ============================================================================
-   SETTINGS (Language, Theme, Sweet Thoughts Manifest URL, Explicit Profile Reset, Battery)
-   ============================================================================ */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SettingsScreen(
-    viewModel: NotoViewModel,
-    onBack: () -> Unit
-) {
-    val context = LocalContext.current
-    val prefs by viewModel.preferences.collectAsStateWithLifecycle()
-    var manifestInput by rememberSaveable(prefs.sweetThoughtsManifestUrl) {
-        mutableStateOf(prefs.sweetThoughtsManifestUrl)
-    }
-    var manifestError by rememberSaveable { mutableStateOf<String?>(null) }
-    var showResetConfirm by rememberSaveable { mutableStateOf(false) }
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item { SubScreenHeader(stringResource(R.string.more_settings_title), onBack) }
-
-        item {
-            Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = prefs.languageTag.startsWith("fa"),
-                    onClick = { viewModel.setLanguage("fa") },
-                    label = { Text(stringResource(R.string.lang_persian)) }
-                )
-                FilterChip(
-                    selected = prefs.languageTag.startsWith("en"),
-                    onClick = { viewModel.setLanguage("en") },
-                    label = { Text(stringResource(R.string.lang_english)) }
-                )
-            }
-        }
-
-        item {
-            Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = prefs.theme == ThemePreference.SYSTEM,
-                    onClick = { viewModel.setTheme(ThemePreference.SYSTEM) },
-                    label = { Text(stringResource(R.string.theme_system)) }
-                )
-                FilterChip(
-                    selected = prefs.theme == ThemePreference.LIGHT,
-                    onClick = { viewModel.setTheme(ThemePreference.LIGHT) },
-                    label = { Text(stringResource(R.string.theme_light)) }
-                )
-                FilterChip(
-                    selected = prefs.theme == ThemePreference.DARK,
-                    onClick = { viewModel.setTheme(ThemePreference.DARK) },
-                    label = { Text(stringResource(R.string.theme_dark)) }
-                )
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_pin_podcast),
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = prefs.showPodcastShortcutOnToday,
-                    onCheckedChange = viewModel::setPinPodcast
-                )
-            }
-        }
-
-        // Configurable Sweet Thoughts HTTPS Source (preconfigured with production Cloudflare endpoint)
-        item {
-            OutlinedCard(shape = RoundedCornerShape(16.dp)) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.sweet_thoughts_title),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    OutlinedTextField(
-                        value = manifestInput,
-                        onValueChange = { manifestInput = it; manifestError = null },
+                items(habits, key = { it.id }) { habit ->
+                    Card(
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.sweet_thoughts_manifest_url)) },
-                        placeholder = { Text(stringResource(R.string.sweet_thoughts_manifest_hint)) },
-                        isError = manifestError != null,
-                        supportingText = manifestError?.let { msg -> { Text(msg) } },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = {
-                                val check = runCatching {
-                                    if (manifestInput.isNotBlank()) SweetThoughtManifestValidator.requireSafeHttpsUrl(manifestInput)
-                                }
-                                if (check.isFailure) {
-                                    manifestError = check.exceptionOrNull()?.message
-                                } else {
-                                    viewModel.setSweetThoughtsManifestUrl(manifestInput)
-                                }
-                            },
-                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                        ) {
-                            Text(stringResource(R.string.sweet_thoughts_save_source))
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                manifestInput = DEFAULT_SWEET_THOUGHTS_MANIFEST_URL
-                                manifestError = null
-                                viewModel.setSweetThoughtsManifestUrl(DEFAULT_SWEET_THOUGHTS_MANIFEST_URL)
-                            },
-                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                        ) {
-                            Text(if (prefs.languageTag.startsWith("fa")) "بازگشت به منبع پیش‌فرض" else "Reset default")
-                        }
-                    }
-                }
-            }
-        }
-
-        // Explicit Profile Reset (requires confirmation; preserves tasks/notes/finances/interests)
-        item {
-            OutlinedCard(shape = RoundedCornerShape(16.dp)) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.profile_reset),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    OutlinedButton(
-                        onClick = { showResetConfirm = true },
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(
-                            text = stringResource(R.string.profile_reset),
-                            color = MaterialTheme.colorScheme.error
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = habit.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                if (habit.targetDays.isNotEmpty()) {
+                                    Text(
+                                        text = habit.targetDays,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            IconButton(onClick = { viewModel.toggleHabitToday(habit) }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = if (habit.isCompletedToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
 
-        item {
-            OutlinedCard(shape = RoundedCornerShape(16.dp)) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.settings_battery_title),
-                        style = MaterialTheme.typography.titleMedium
+        if (showAddDialog) {
+            var title by remember { mutableStateOf("") }
+            AlertDialog(
+                onDismissRequest = { showAddDialog = false },
+                title = { Text(stringResource(R.string.more_habits)) },
+                text = {
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        label = { Text(stringResource(R.string.task_title_hint)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            if (title.isNotBlank()) {
+                                viewModel.addHabit(title.trim())
+                                showAddDialog = false
+                            }
+                        }
+                    ) {
+                        Text(stringResource(R.string.dialog_save))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showAddDialog = false }) {
+                        Text(stringResource(R.string.dialog_cancel))
+                    }
+                }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FocusTimerScreen(
+    viewModel: MainViewModel,
+    onBack: () -> Unit
+) {
+    val focusState by viewModel.focusTimerState.collectAsState()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.more_focus), fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(220.dp)
+            ) {
+                CircularProgressIndicator(
+                    progress = { focusState.progress },
+                    modifier = Modifier.fillMaxSize(),
+                    strokeWidth = 10.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+                Text(
+                    text = focusState.timeFormatted,
+                    style = MaterialTheme.typography.displayMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (!focusState.isRunning) {
+                    FloatingActionButton(
+                        onClick = { viewModel.startFocusTimer() },
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ) {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(32.dp))
+                    }
+                } else {
+                    FloatingActionButton(
+                        onClick = { viewModel.stopFocusTimer() },
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    ) {
+                        Icon(Icons.Rounded.Stop, contentDescription = null, modifier = Modifier.size(32.dp))
+                    }
+                }
+
+                IconButton(
+                    onClick = { viewModel.resetFocusTimer() },
+                    modifier = Modifier.size(56.dp)
+                ) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(28.dp))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MealPlannerPlaceholderScreen(
+    onBack: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.more_meal_planner), fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        }
+    ) { padding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(32.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.RestaurantMenu,
+                        contentDescription = null,
+                        modifier = Modifier.size(56.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        stringResource(R.string.settings_battery_body),
+                        text = stringResource(R.string.more_meal_planner),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "این بخش در حال طراحی است و در گام بعدی با انواع رژیم‌های غذایی و کالری‌شمار به NOTO اضافه خواهد شد.",
                         style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Button(
-                        onClick = {
-                            viewModel.sendTestNotification(
-                                if (prefs.languageTag.startsWith("fa")) "اعلان یادآور کارهای NOTO روی گوشی شما فعال و آماده است!"
-                                else "NOTO local task reminder notifications are active!"
-                            )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AiToolsScreen(
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val aiTools = listOf(
+        Triple("ChatGPT", "OpenAI Smart Assistant", "https://chatgpt.com"),
+        Triple("Gemini", "Google Advanced AI", "https://gemini.google.com"),
+        Triple("Claude", "Anthropic Helpful Assistant", "https://claude.ai"),
+        Triple("Perplexity", "AI Search & Research Engine", "https://www.perplexity.ai")
+    )
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.more_ai_tools), fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = 24.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            items(aiTools) { (name, desc, url) ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                            context.startActivity(intent)
                         },
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 48.dp)
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            if (prefs.languageTag.startsWith("fa")) "ارسال نوتیفیکیشن آزمایشی همین الان"
-                            else "Send Test Notification Now"
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(text = name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(text = desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.OpenInNew,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
                         )
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                data = Uri.fromParts("package", context.packageName, null)
-                            }
-                            runCatching { context.startActivity(intent) }
-                        },
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                    ) {
-                        Text(stringResource(R.string.settings_open_app_info))
                     }
                 }
             }
         }
     }
+}
 
-    if (showResetConfirm) {
-        AlertDialog(
-            onDismissRequest = { showResetConfirm = false },
-            title = { Text(stringResource(R.string.profile_reset_confirm_title)) },
-            text = { Text(stringResource(R.string.profile_reset_confirm_message)) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showResetConfirm = false
-                        viewModel.resetUserProfile()
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PodcastPlayerScreen(
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.more_podcasts), fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
                     }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        }
+    ) { padding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(stringResource(R.string.action_done))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showResetConfirm = false }) {
-                    Text(stringResource(R.string.action_cancel))
+                    Icon(
+                        imageVector = Icons.Rounded.Headphones,
+                        contentDescription = null,
+                        modifier = Modifier.size(56.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.podcast_library_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "دسترسی به پادکست‌های محبوب فارسی و بین‌المللی",
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(20.dp))
+                    TextButton(
+                        onClick = {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://castbox.fm/"))
+                            context.startActivity(intent)
+                        }
+                    ) {
+                        Text("باز کردن Castbox")
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
                 }
             }
-        )
+        }
     }
 }
 
-/* ============================================================================
-   MODULE 3: SIMPLIFIED ABOUT SCREEN (Minimalist: ONLY Creator & Version)
-   ============================================================================ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AboutScreen(onBack: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        SubScreenHeader(stringResource(R.string.more_about_title), onBack)
+private fun SettingsScreen(
+    viewModel: MainViewModel,
+    onBack: () -> Unit
+) {
+    val themeMode by viewModel.themeMode.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
-        OutlinedCard(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.settings_title), fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
+        LazyColumn(
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = 24.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxSize()
         ) {
-            Column(
+            item {
+                Text(
+                    text = stringResource(R.string.settings_appearance),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            item {
+                Card(shape = RoundedCornerShape(14.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = stringResource(R.string.settings_theme),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = themeMode == 0, onClick = { viewModel.setThemeMode(0) })
+                            Text(stringResource(R.string.settings_theme_system))
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = themeMode == 1, onClick = { viewModel.setThemeMode(1) })
+                            Text(stringResource(R.string.settings_theme_light))
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = themeMode == 2, onClick = { viewModel.setThemeMode(2) })
+                            Text(stringResource(R.string.settings_theme_dark))
+                        }
+                    }
+                }
+            }
+
+            item {
+                Text(
+                    text = stringResource(R.string.settings_data),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            item {
+                Card(shape = RoundedCornerShape(14.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    viewModel.exportBackup()
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("فایل پشتیبان با موفقیت ایجاد شد")
+                                    }
+                                }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.FileUpload, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(stringResource(R.string.settings_backup_export), fontWeight = FontWeight.Medium)
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    viewModel.importBackup()
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("داده‌ها با موفقیت بازیابی شدند")
+                                    }
+                                }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.FileDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(stringResource(R.string.settings_backup_import), fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AboutScreen(
+    onBack: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.about_title), fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Surface(
+                modifier = Modifier.size(80.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "N",
+                        fontSize = 36.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = stringResource(R.string.about_version, "1.3.0"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Text(
+                text = stringResource(R.string.about_creator),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.about_description),
+                        style = MaterialTheme.typography.bodyMedium,
+                        lineHeight = 22.sp
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.about_privacy),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TrashScreen(
+    viewModel: MainViewModel,
+    onBack: () -> Unit
+) {
+    val trashedNotes by viewModel.trashedNotes.collectAsState()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.more_trash), fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        }
+    ) { padding ->
+        if (trashedNotes.isEmpty()) {
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = stringResource(R.string.about_creator_name),
-                    style = MaterialTheme.typography.headlineSmall
+                    text = "سطل زباله خالی است",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text(
-                    text = stringResource(R.string.app_version_display),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
+            }
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = padding.calculateTopPadding() + 8.dp,
+                    bottom = 24.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(trashedNotes, key = { it.id }) { note ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = note.title.ifBlank { "بدون عنوان" },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Row {
+                                TextButton(onClick = { viewModel.restoreNote(note) }) {
+                                    Text("بازیابی")
+                                }
+                                TextButton(onClick = { viewModel.permanentlyDeleteNote(note) }) {
+                                    Text("حذف دائم", color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
