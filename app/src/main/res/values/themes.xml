@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
     <style name="Theme.Noto" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
@@ -7,6 +8,8 @@
 
     <style name="Theme.Noto.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#FFF7F8F5</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_blank</item>
         <item name="postSplashScreenTheme">@style/Theme.Noto</item>
     </style>
+
 </resources>
