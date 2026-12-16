@@ -1,6 +1,10 @@
 package com.nimavaziri.noto.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,10 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -62,7 +66,6 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +81,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimavaziri.noto.R
 import com.nimavaziri.noto.data.local.NoteEntity
@@ -146,189 +150,157 @@ fun NotoApp(
     var currentTab by remember { mutableStateOf(TopTab.TODAY) }
     var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
     var isNewTaskDialog by remember { mutableStateOf(false) }
+
     var editingNote by remember { mutableStateOf<NoteEntity?>(null) }
     var isNewNoteScreen by remember { mutableStateOf(false) }
+
     var showSweetThoughts by rememberSaveable { mutableStateOf(false) }
 
     val prefs by viewModel.preferences.collectAsStateWithLifecycle()
     val interests by viewModel.interests.collectAsStateWithLifecycle()
     val transactions by viewModel.financeTransactions.collectAsStateWithLifecycle()
-    val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
     val isPersian = prefs.languageTag.startsWith("fa")
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    val isNoteEditorOpen = editingNote != null || isNewNoteScreen
-    val isTaskDialogOpen = editingTask != null || isNewTaskDialog
-    val hasBottomBar = !isNoteEditorOpen && !showSweetThoughts
-
-    // Show status messages from the ViewModel (Sweet Thoughts, podcasts, backup)
-    LaunchedEffect(statusMessage) {
-        val message = statusMessage
-        if (!message.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(message)
-            viewModel.clearStatusMessage()
-        }
+    BackHandler(enabled = showSweetThoughts) {
+        showSweetThoughts = false
     }
 
-    // Note editor handles its own back button (it saves the note).
-    BackHandler(enabled = isTaskDialogOpen || showSweetThoughts) {
-        if (isTaskDialogOpen) {
-            editingTask = null
-            isNewTaskDialog = false
-        } else {
-            showSweetThoughts = false
-        }
-    }
-
-    Box(modifier = modifier.fillMaxSize()) {
-        when {
-            isNoteEditorOpen -> NoteEditorScreen(
-                initialNote = editingNote,
-                onClose = {
-                    editingNote = null
-                    isNewNoteScreen = false
-                },
-                onSave = { id, title, body ->
-                    viewModel.saveNote(id = id, title = title, body = body, projectId = null)
-                    editingNote = null
-                    isNewNoteScreen = false
-                    scope.launch {
-                        snackbarHostState.showSnackbar(if (isPersian) "یادداشت ذخیره شد" else "Note saved")
-                    }
-                },
-                onDelete = { noteId ->
-                    viewModel.deleteNote(noteId)
-                    editingNote = null
-                    isNewNoteScreen = false
-                    scope.launch {
-                        snackbarHostState.showSnackbar(if (isPersian) "یادداشت حذف شد" else "Note deleted")
-                    }
-                }
-            )
-
-            showSweetThoughts -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-            ) {
-                SweetThoughtsScreen(
-                    viewModel = viewModel,
-                    onlineGateway = onlineGateway,
-                    isPersian = isPersian,
-                    onBack = { showSweetThoughts = false }
-                )
-            }
-
-            else -> Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                contentWindowInsets = WindowInsets.safeDrawing,
-                bottomBar = {
-                    NotoBottomNavigationBar(
-                        currentTab = currentTab,
-                        onSelectTab = { currentTab = it }
-                    )
-                }
-            ) { innerPadding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                ) {
-                    when (currentTab) {
-                        TopTab.TODAY -> TodayScreen(
-                            viewModel = viewModel,
-                            isPersian = isPersian,
-                            onOpenNote = { note -> editingNote = note },
-                            onNewNote = { isNewNoteScreen = true },
-                            onOpenTask = { task -> editingTask = task },
-                            onNewTask = { isNewTaskDialog = true }
-                        )
-                        TopTab.TASKS -> TasksScreen(
-                            viewModel = viewModel,
-                            isPersian = isPersian,
-                            onOpenTask = { task -> editingTask = task },
-                            onNewTask = { isNewTaskDialog = true }
-                        )
-                        TopTab.NOTES -> NotesScreen(
-                            viewModel = viewModel,
-                            isPersian = isPersian,
-                            onOpenNote = { note -> editingNote = note },
-                            onNewNote = { isNewNoteScreen = true }
-                        )
-                        TopTab.INTERESTS -> InterestsHubScreen(
-                            prefs = prefs,
-                            todayIso = viewModel.todayIso(),
-                            isPersian = isPersian,
-                            interests = interests,
-                            transactions = transactions,
-                            onEditProfile = { currentTab = TopTab.MORE },
-                            onAddInterest = { category, title, subtitle, status, rating, metricMinutes ->
-                                viewModel.addInterest(category, title, subtitle, status, rating, metricMinutes)
-                            },
-                            onCycleStatus = { item -> viewModel.cycleInterestStatus(item) },
-                            onUpdateRating = { item, rating -> viewModel.updateInterestRating(item, rating) },
-                            onDeleteInterest = { id -> viewModel.deleteInterest(id) },
-                            onAddTransaction = { type, amountToman, category, title ->
-                                viewModel.addFinanceTransaction(type, amountToman, category, title)
-                            },
-                            onDeleteTransaction = { id -> viewModel.deleteFinanceTransaction(id) }
-                        )
-                        TopTab.MORE -> MoreScreensHost(
-                            viewModel = viewModel,
-                            onNavigateToSweetThoughts = { showSweetThoughts = true }
-                        )
-                    }
-                }
-            }
-        }
-
-        if (isTaskDialogOpen) {
-            TaskEditorDialog(
-                initialTask = editingTask,
-                isPersian = isPersian,
-                onDismiss = {
-                    editingTask = null
-                    isNewTaskDialog = false
-                },
-                onSave = { id, title, dueDate ->
-                    viewModel.saveTask(
-                        id = id,
-                        title = title,
-                        dueDateIso = dueDate,
-                        reminderLocalHour = null,
-                        reminderLocalMinute = null,
-                        requestExactAlarm = false,
-                        recurrenceRule = RecurrenceRule.NONE,
-                        projectId = null,
-                        relatedNoteId = null
-                    )
-                    editingTask = null
-                    isNewTaskDialog = false
-                },
-                onDelete = { taskId ->
-                    viewModel.deleteTask(taskId)
-                    editingTask = null
-                    isNewTaskDialog = false
-                }
-            )
-        }
-
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    bottom = if (hasBottomBar) 88.dp else 16.dp
-                )
+    if (showSweetThoughts) {
+        SweetThoughtsScreen(
+            viewModel = viewModel,
+            onlineGateway = onlineGateway,
+            isPersian = isPersian,
+            onBack = { showSweetThoughts = false }
         )
+        return
+    }
+
+    if (editingNote != null || isNewNoteScreen) {
+        NoteEditorScreen(
+            initialNote = editingNote,
+            onClose = {
+                editingNote = null
+                isNewNoteScreen = false
+            },
+            onSave = { id, title, body ->
+                viewModel.saveNote(id = id, title = title, body = body, projectId = null)
+                editingNote = null
+                isNewNoteScreen = false
+                scope.launch {
+                    snackbarHostState.showSnackbar(if (isPersian) "یادداشت ذخیره شد" else "Note saved")
+                }
+            },
+            onDelete = { noteId ->
+                viewModel.deleteNote(noteId)
+                editingNote = null
+                isNewNoteScreen = false
+                scope.launch {
+                    snackbarHostState.showSnackbar(if (isPersian) "یادداشت حذف شد" else "Note deleted")
+                }
+            }
+        )
+        return
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            NotoBottomNavigationBar(
+                currentTab = currentTab,
+                onSelectTab = { currentTab = it }
+            )
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when (currentTab) {
+                TopTab.TODAY -> TodayScreen(
+                    viewModel = viewModel,
+                    isPersian = isPersian,
+                    onOpenNote = { note -> editingNote = note },
+                    onNewNote = { isNewNoteScreen = true },
+                    onOpenTask = { task -> editingTask = task },
+                    onNewTask = { isNewTaskDialog = true }
+                )
+                TopTab.TASKS -> TasksScreen(
+                    viewModel = viewModel,
+                    isPersian = isPersian,
+                    onOpenTask = { task -> editingTask = task },
+                    onNewTask = { isNewTaskDialog = true }
+                )
+                TopTab.NOTES -> NotesScreen(
+                    viewModel = viewModel,
+                    isPersian = isPersian,
+                    onOpenNote = { note -> editingNote = note },
+                    onNewNote = { isNewNoteScreen = true }
+                )
+                TopTab.INTERESTS -> InterestsHubScreen(
+                    prefs = prefs,
+                    todayIso = viewModel.todayIso(),
+                    isPersian = isPersian,
+                    interests = interests,
+                    transactions = transactions,
+                    onEditProfile = { currentTab = TopTab.MORE },
+                    onAddInterest = { category, title, subtitle, status, rating, metricMinutes ->
+                        viewModel.addInterest(category, title, subtitle, status, rating, metricMinutes)
+                    },
+                    onCycleStatus = { item -> viewModel.cycleInterestStatus(item) },
+                    onUpdateRating = { item, rating -> viewModel.updateInterestRating(item, rating) },
+                    onDeleteInterest = { id -> viewModel.deleteInterest(id) },
+                    onAddTransaction = { type, amountToman, category, title ->
+                        viewModel.addFinanceTransaction(type, amountToman, category, title)
+                    },
+                    onDeleteTransaction = { id -> viewModel.deleteFinanceTransaction(id) }
+                )
+                TopTab.MORE -> MoreScreensHost(
+                    viewModel = viewModel,
+                    onNavigateToSweetThoughts = { showSweetThoughts = true }
+                )
+            }
+
+            if (editingTask != null || isNewTaskDialog) {
+                TaskEditorDialog(
+                    initialTask = editingTask,
+                    isPersian = isPersian,
+                    onDismiss = {
+                        editingTask = null
+                        isNewTaskDialog = false
+                    },
+                    onSave = { id, title, dueDate ->
+                        viewModel.saveTask(
+                            id = id,
+                            title = title,
+                            dueDateIso = dueDate,
+                            reminderLocalHour = null,
+                            reminderLocalMinute = null,
+                            requestExactAlarm = false,
+                            recurrenceRule = RecurrenceRule.NONE,
+                            projectId = null,
+                            relatedNoteId = null
+                        )
+                        editingTask = null
+                        isNewTaskDialog = false
+                    },
+                    onDelete = { taskId ->
+                        viewModel.deleteTask(taskId)
+                        editingTask = null
+                        isNewTaskDialog = false
+                    }
+                )
+            }
+        }
     }
 }
 
-/* ==================== Minimal Material 3 Bottom Navigation ==================== */
+/* ==================== Bottom Navigation Bar ==================== */
 
 @Composable
 private fun NotoBottomNavigationBar(
@@ -346,11 +318,12 @@ private fun NotoBottomNavigationBar(
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 2.dp
+        tonalElevation = 3.dp
     ) {
         navItems.forEach { (tab, icon, labelRes) ->
             val selected = currentTab == tab
             val label = stringResource(labelRes)
+
             NavigationBarItem(
                 selected = selected,
                 onClick = { onSelectTab(tab) },
@@ -382,7 +355,7 @@ private fun NotoBottomNavigationBar(
     }
 }
 
-/* ==================== Notion-Style Today Screen ==================== */
+/* ==================== Today Screen ==================== */
 
 @Composable
 fun TodayScreen(
@@ -395,34 +368,55 @@ fun TodayScreen(
 ) {
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
     val recentNotes by viewModel.recentNotes.collectAsStateWithLifecycle()
+    val prefs by viewModel.preferences.collectAsStateWithLifecycle()
+
     var quickTaskTitle by remember { mutableStateOf("") }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Clean Minimal Header (Notion Style)
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = stringResource(R.string.today_headline),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = if (isPersian) "همه‌چی سر جای خودش" else "Everything in its place",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(
+                        text = if (prefs.fullName.isNotBlank()) "سلام، ${prefs.fullName}" else stringResource(R.string.today_headline),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (isPersian) "همه‌چی سر جای خودش" else "Everything in its place",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Surface(
+                    modifier = Modifier.size(48.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = prefs.fullName.take(1).ifBlank { "N" },
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            fontSize = 20.sp
+                        )
+                    }
+                }
             }
         }
 
-        // Quick Capture Task Input (TickTick Style)
+        // Quick Add Task Bar
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             ) {
                 Row(
                     modifier = Modifier
@@ -452,7 +446,7 @@ fun TodayScreen(
             }
         }
 
-        // Tasks Header
+        // Today's Tasks Section
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -488,7 +482,7 @@ fun TodayScreen(
             }
         }
 
-        // Notes Header
+        // Recent Notes Section
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -540,7 +534,7 @@ fun TasksScreen(
     onNewTask: () -> Unit
 ) {
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
-    var filterMode by remember { mutableStateOf(0) }
+    var filterMode by remember { mutableStateOf(0) } // 0: All, 1: Pending, 2: Completed
 
     val filteredTasks = remember(tasks, filterMode) {
         when (filterMode) {
@@ -712,7 +706,7 @@ fun NotesScreen(
     }
 }
 
-/* ==================== Interactive Note Card (Notion Block Style) ==================== */
+/* ==================== Interactive Note Card (With Clickable Checklist!) ==================== */
 
 @Composable
 fun InteractiveNoteCard(
@@ -751,6 +745,7 @@ fun InteractiveNoteCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+
                 if (totalCount > 0) {
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer,
@@ -779,6 +774,7 @@ fun InteractiveNoteCard(
                 )
             }
 
+            // Render interactive preview lines
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 parsedLines.take(4).forEach { item ->
                     if (item.isChecklist) {
@@ -820,7 +816,7 @@ fun InteractiveNoteCard(
     }
 }
 
-/* ==================== Distraction-Free Note Editor ==================== */
+/* ==================== Note Editor Screen (With Smart Checklist Toolbar) ==================== */
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -837,7 +833,7 @@ fun NoteEditorScreen(
     val noteId = initialNote?.id ?: 0L
     val parsedLines = remember(body) { parseNoteLines(body) }
 
-    // Back button saves the note (same as the save icon), so nothing is lost.
+    // Back gesture: keep the text if it is not empty, instead of discarding it
     BackHandler {
         if (title.isNotBlank() || body.isNotBlank()) {
             onSave(noteId, title.trim(), body.trim())
@@ -885,7 +881,7 @@ fun NoteEditorScreen(
         bottomBar = {
             if (!isInteractiveMode) {
                 Surface(
-                    tonalElevation = 3.dp,
+                    tonalElevation = 4.dp,
                     modifier = Modifier.imePadding()
                 ) {
                     Row(
@@ -905,6 +901,7 @@ fun NoteEditorScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("چک‌لیست")
                         }
+
                         TextButton(
                             onClick = {
                                 val prefix = if (body.isEmpty() || body.endsWith("\n")) "• " else "\n• "
@@ -915,6 +912,7 @@ fun NoteEditorScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("لیست")
                         }
+
                         TextButton(
                             onClick = {
                                 val prefix = if (body.isEmpty() || body.endsWith("\n")) "1. " else "\n1. "
@@ -953,6 +951,7 @@ fun NoteEditorScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             if (isInteractiveMode) {
+                // Interactive Checklist Mode
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -990,6 +989,7 @@ fun NoteEditorScreen(
                     }
                 }
             } else {
+                // Plain Text Editor Mode
                 TextField(
                     value = body,
                     onValueChange = { body = it },
