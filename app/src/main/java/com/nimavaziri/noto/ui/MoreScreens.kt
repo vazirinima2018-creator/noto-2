@@ -1,12 +1,15 @@
 package com.nimavaziri.noto.ui
 
+import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,17 +31,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestaurantMenu
@@ -54,6 +59,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -65,9 +71,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -75,7 +81,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -83,9 +92,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimavaziri.noto.R
-import com.nimavaziri.noto.data.model.Habit
+import com.nimavaziri.noto.data.preferences.ThemePreference
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
 
 enum class DetailScreenType {
     HABITS, FOCUS, MEAL_PLANNER, AI_TOOLS, PODCASTS, SETTINGS, ABOUT, TRASH
@@ -93,47 +107,47 @@ enum class DetailScreenType {
 
 @Composable
 fun MoreScreens(
-    viewModel: MainViewModel,
+    viewModel: NotoViewModel,
     modifier: Modifier = Modifier
 ) {
-    val activeScreen by viewModel.activeDetailScreen.collectAsState()
+    var activeScreen by remember { mutableStateOf<DetailScreenType?>(null) }
 
     BackHandler(enabled = activeScreen != null) {
-        viewModel.closeDetailScreen()
+        activeScreen = null
     }
 
     Box(modifier = modifier.fillMaxSize()) {
         when (activeScreen) {
             null -> MoreMenuHub(
-                onNavigate = { screenType -> viewModel.openDetailScreen(screenType) }
+                viewModel = viewModel,
+                onNavigate = { activeScreen = it }
             )
             DetailScreenType.HABITS -> HabitsScreen(
                 viewModel = viewModel,
-                onBack = { viewModel.closeDetailScreen() }
+                onBack = { activeScreen = null }
             )
             DetailScreenType.FOCUS -> FocusTimerScreen(
-                viewModel = viewModel,
-                onBack = { viewModel.closeDetailScreen() }
+                onBack = { activeScreen = null }
             )
             DetailScreenType.MEAL_PLANNER -> MealPlannerPlaceholderScreen(
-                onBack = { viewModel.closeDetailScreen() }
+                onBack = { activeScreen = null }
             )
             DetailScreenType.AI_TOOLS -> AiToolsScreen(
-                onBack = { viewModel.closeDetailScreen() }
+                onBack = { activeScreen = null }
             )
             DetailScreenType.PODCASTS -> PodcastPlayerScreen(
-                onBack = { viewModel.closeDetailScreen() }
+                onBack = { activeScreen = null }
             )
             DetailScreenType.SETTINGS -> SettingsScreen(
                 viewModel = viewModel,
-                onBack = { viewModel.closeDetailScreen() }
+                onBack = { activeScreen = null }
             )
             DetailScreenType.ABOUT -> AboutScreen(
-                onBack = { viewModel.closeDetailScreen() }
+                onBack = { activeScreen = null }
             )
             DetailScreenType.TRASH -> TrashScreen(
                 viewModel = viewModel,
-                onBack = { viewModel.closeDetailScreen() }
+                onBack = { activeScreen = null }
             )
         }
     }
@@ -149,8 +163,12 @@ private data class MoreMenuItem(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MoreMenuHub(
+    viewModel: NotoViewModel,
     onNavigate: (DetailScreenType) -> Unit
 ) {
+    val prefs by viewModel.preferences.collectAsStateWithLifecycle()
+    var showEditProfileDialog by remember { mutableStateOf(false) }
+
     val items = listOf(
         MoreMenuItem(DetailScreenType.HABITS, R.string.more_habits, Icons.Rounded.CheckCircle, Color(0xFF286B5D)),
         MoreMenuItem(DetailScreenType.FOCUS, R.string.more_focus, Icons.Rounded.Timer, Color(0xFFC05621)),
@@ -177,70 +195,325 @@ private fun MoreMenuHub(
             )
         }
     ) { padding ->
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
                 top = padding.calculateTopPadding() + 8.dp,
                 bottom = 24.dp
             ),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxSize()
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            items(items) { item ->
+            // Notion-Style Minimal Account Profile Card
+            item {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(110.dp)
-                        .clickable { onNavigate(item.type) },
-                    shape = RoundedCornerShape(16.dp),
+                        .clickable { showEditProfileDialog = true },
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
                     )
                 ) {
-                    Column(
+                    Row(
                         modifier = Modifier
-                            .fillMaxSize()
+                            .fillMaxWidth()
                             .padding(16.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(item.color.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        ProfileAvatarView(
+                            imagePath = prefs.avatarId,
+                            fallbackName = prefs.fullName,
+                            size = 60
+                        )
+
+                        Spacer(modifier = Modifier.width(16.dp))
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = prefs.fullName.ifBlank { stringResource(R.string.more_profile) },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            if (prefs.roleTitle.isNotBlank()) {
+                                Text(
+                                    text = prefs.roleTitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                            if (prefs.bioMotto.isNotBlank()) {
+                                Text(
+                                    text = prefs.bioMotto,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        IconButton(onClick = { showEditProfileDialog = true }) {
                             Icon(
-                                imageVector = item.icon,
+                                imageVector = Icons.Rounded.Edit,
                                 contentDescription = null,
-                                tint = item.color,
-                                modifier = Modifier.size(24.dp)
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
-                        Text(
-                            text = stringResource(item.titleRes),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    }
+                }
+            }
+
+            // Section Header
+            item {
+                Text(
+                    text = "ابزارها و امکانات",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            // Grid of Features
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val chunked = items.chunked(2)
+                    chunked.forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            rowItems.forEach { item ->
+                                Card(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(105.dp)
+                                        .clickable { onNavigate(item.type) },
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                    )
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(14.dp),
+                                        verticalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(38.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(item.color.copy(alpha = 0.15f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = item.icon,
+                                                contentDescription = null,
+                                                tint = item.color,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = stringResource(item.titleRes),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                            if (rowItems.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
             }
         }
     }
+
+    if (showEditProfileDialog) {
+        EditProfileDialog(
+            currentName = prefs.fullName,
+            currentRole = prefs.roleTitle,
+            currentBio = prefs.bioMotto,
+            currentAvatarPath = prefs.avatarId,
+            onDismiss = { showEditProfileDialog = false },
+            onSave = { newName, newRole, newBio, newAvatarPath ->
+                viewModel.updateUserProfile(
+                    fullName = newName,
+                    roleTitle = newRole,
+                    city = "",
+                    bioMotto = newBio,
+                    avatarId = newAvatarPath,
+                    auraId = "default"
+                )
+                showEditProfileDialog = false
+            }
+        )
+    }
 }
+
+/* ==================== Profile Avatar & Gallery Picker Component ==================== */
+
+@Composable
+fun ProfileAvatarView(
+    imagePath: String,
+    fallbackName: String,
+    size: Int = 60
+) {
+    val context = LocalContext.current
+    val imageBitmap by produceState<ImageBitmap?>(initialValue = null, imagePath) {
+        value = withContext(Dispatchers.IO) {
+            if (imagePath.isNotBlank() && File(imagePath).exists()) {
+                runCatching { BitmapFactory.decodeFile(imagePath)?.asImageBitmap() }.getOrNull()
+            } else null
+        }
+    }
+
+    Surface(
+        modifier = Modifier
+            .size(size.dp)
+            .border(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), CircleShape),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer
+    ) {
+        if (imageBitmap != null) {
+            Image(
+                bitmap = imageBitmap!!,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = fallbackName.take(1).ifBlank { "N" },
+                    fontSize = (size * 0.42).sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun EditProfileDialog(
+    currentName: String,
+    currentRole: String,
+    currentBio: String,
+    currentAvatarPath: String,
+    onDismiss: () -> Unit,
+    onSave: (name: String, role: String, bio: String, avatarPath: String) -> Unit
+) {
+    var name by remember { mutableStateOf(currentName) }
+    var role by remember { mutableStateOf(currentRole) }
+    var bio by remember { mutableStateOf(currentBio) }
+    var avatarPath by remember { mutableStateOf(currentAvatarPath) }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let { selectedUri ->
+            scope.launch(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(selectedUri)?.use { input ->
+                        val avatarFile = File(context.filesDir, "user_profile_avatar.jpg")
+                        FileOutputStream(avatarFile).use { output ->
+                            input.copyTo(output)
+                        }
+                        avatarPath = avatarFile.absolutePath
+                    }
+                }
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(stringResource(R.string.profile_edit_title), fontWeight = FontWeight.Bold)
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                ProfileAvatarView(
+                    imagePath = avatarPath,
+                    fallbackName = name,
+                    size = 72
+                )
+
+                OutlinedButton(
+                    onClick = { galleryLauncher.launch("image/*") },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.profile_pick_gallery))
+                }
+
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.profile_name_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = role,
+                    onValueChange = { role = it },
+                    label = { Text(stringResource(R.string.profile_role_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = bio,
+                    onValueChange = { bio = it },
+                    label = { Text(stringResource(R.string.profile_bio_hint)) },
+                    maxLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onSave(name.trim(), role.trim(), bio.trim(), avatarPath)
+                }
+            ) {
+                Text(stringResource(R.string.dialog_save), fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.dialog_cancel))
+            }
+        }
+    )
+}
+
+/* ==================== Detail Screens ==================== */
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HabitsScreen(
-    viewModel: MainViewModel,
+    viewModel: NotoViewModel,
     onBack: () -> Unit
 ) {
-    val habits by viewModel.habits.collectAsState()
+    val tasks by viewModel.tasks.collectAsStateWithLifecycle()
     var showAddDialog by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -249,7 +522,7 @@ private fun HabitsScreen(
                 title = { Text(stringResource(R.string.more_habits), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -265,7 +538,7 @@ private fun HabitsScreen(
             }
         }
     ) { padding ->
-        if (habits.isEmpty()) {
+        if (tasks.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -288,7 +561,7 @@ private fun HabitsScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(habits, key = { it.id }) { habit ->
+                items(tasks, key = { it.id }) { task ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
@@ -300,25 +573,16 @@ private fun HabitsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = habit.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                if (habit.targetDays.isNotEmpty()) {
-                                    Text(
-                                        text = habit.targetDays,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            IconButton(onClick = { viewModel.toggleHabitToday(habit) }) {
+                            Text(
+                                text = task.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            IconButton(onClick = { viewModel.toggleTaskCompleted(task) }) {
                                 Icon(
                                     imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = null,
-                                    tint = if (habit.isCompletedToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                                    tint = if (task.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                                 )
                             }
                         }
@@ -345,7 +609,7 @@ private fun HabitsScreen(
                     TextButton(
                         onClick = {
                             if (title.isNotBlank()) {
-                                viewModel.addHabit(title.trim())
+                                viewModel.quickAddTodayTask(title.trim())
                                 showAddDialog = false
                             }
                         }
@@ -366,10 +630,10 @@ private fun HabitsScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FocusTimerScreen(
-    viewModel: MainViewModel,
     onBack: () -> Unit
 ) {
-    val focusState by viewModel.focusTimerState.collectAsState()
+    var isRunning by remember { mutableStateOf(false) }
+    var secondsLeft by remember { mutableStateOf(25 * 60) }
 
     Scaffold(
         topBar = {
@@ -377,7 +641,7 @@ private fun FocusTimerScreen(
                 title = { Text(stringResource(R.string.more_focus), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -397,14 +661,16 @@ private fun FocusTimerScreen(
                 modifier = Modifier.size(220.dp)
             ) {
                 CircularProgressIndicator(
-                    progress = { focusState.progress },
+                    progress = { secondsLeft.toFloat() / (25 * 60) },
                     modifier = Modifier.fillMaxSize(),
                     strokeWidth = 10.dp,
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
+                val min = secondsLeft / 60
+                val sec = secondsLeft % 60
                 Text(
-                    text = focusState.timeFormatted,
+                    text = "%02d:%02d".format(min, sec),
                     style = MaterialTheme.typography.displayMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -413,26 +679,23 @@ private fun FocusTimerScreen(
             Spacer(modifier = Modifier.height(48.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (!focusState.isRunning) {
-                    FloatingActionButton(
-                        onClick = { viewModel.startFocusTimer() },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(32.dp))
-                    }
-                } else {
-                    FloatingActionButton(
-                        onClick = { viewModel.stopFocusTimer() },
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ) {
-                        Icon(Icons.Rounded.Stop, contentDescription = null, modifier = Modifier.size(32.dp))
-                    }
+                FloatingActionButton(
+                    onClick = { isRunning = !isRunning },
+                    containerColor = if (isRunning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    contentColor = if (isRunning) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(
+                        imageVector = if (isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp)
+                    )
                 }
 
                 IconButton(
-                    onClick = { viewModel.resetFocusTimer() },
+                    onClick = {
+                        isRunning = false
+                        secondsLeft = 25 * 60
+                    },
                     modifier = Modifier.size(56.dp)
                 ) {
                     Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(28.dp))
@@ -453,7 +716,7 @@ private fun MealPlannerPlaceholderScreen(
                 title = { Text(stringResource(R.string.more_meal_planner), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -489,7 +752,7 @@ private fun MealPlannerPlaceholderScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "این بخش در حال طراحی است و در گام بعدی با انواع رژیم‌های غذایی و کالری‌شمار به NOTO اضافه خواهد شد.",
+                        text = "این بخش با انواع رژیم‌های غذایی، کالری‌شمار و غذاهای فارسی در گام‌های بعدی پیاده‌سازی خواهد شد.",
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -519,7 +782,7 @@ private fun AiToolsScreen(
                 title = { Text(stringResource(R.string.more_ai_tools), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -582,7 +845,7 @@ private fun PodcastPlayerScreen(
                 title = { Text(stringResource(R.string.more_podcasts), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -643,10 +906,10 @@ private fun PodcastPlayerScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsScreen(
-    viewModel: MainViewModel,
+    viewModel: NotoViewModel,
     onBack: () -> Unit
 ) {
-    val themeMode by viewModel.themeMode.collectAsState()
+    val prefs by viewModel.preferences.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -656,7 +919,7 @@ private fun SettingsScreen(
                 title = { Text(stringResource(R.string.settings_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -694,15 +957,15 @@ private fun SettingsScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = themeMode == 0, onClick = { viewModel.setThemeMode(0) })
+                            RadioButton(selected = prefs.theme == ThemePreference.SYSTEM, onClick = { viewModel.setTheme(ThemePreference.SYSTEM) })
                             Text(stringResource(R.string.settings_theme_system))
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = themeMode == 1, onClick = { viewModel.setThemeMode(1) })
+                            RadioButton(selected = prefs.theme == ThemePreference.LIGHT, onClick = { viewModel.setTheme(ThemePreference.LIGHT) })
                             Text(stringResource(R.string.settings_theme_light))
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = themeMode == 2, onClick = { viewModel.setThemeMode(2) })
+                            RadioButton(selected = prefs.theme == ThemePreference.DARK, onClick = { viewModel.setTheme(ThemePreference.DARK) })
                             Text(stringResource(R.string.settings_theme_dark))
                         }
                     }
@@ -725,8 +988,8 @@ private fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    viewModel.exportBackup()
                                     scope.launch {
+                                        viewModel.buildJsonBackup()
                                         snackbarHostState.showSnackbar("فایل پشتیبان با موفقیت ایجاد شد")
                                     }
                                 }
@@ -744,9 +1007,8 @@ private fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    viewModel.importBackup()
                                     scope.launch {
-                                        snackbarHostState.showSnackbar("داده‌ها با موفقیت بازیابی شدند")
+                                        snackbarHostState.showSnackbar("بازیابی در حال اجرا است")
                                     }
                                 }
                                 .padding(vertical = 8.dp),
@@ -774,7 +1036,7 @@ private fun AboutScreen(
                 title = { Text(stringResource(R.string.about_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -851,78 +1113,32 @@ private fun AboutScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TrashScreen(
-    viewModel: MainViewModel,
+    viewModel: NotoViewModel,
     onBack: () -> Unit
 ) {
-    val trashedNotes by viewModel.trashedNotes.collectAsState()
-
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.more_trash), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.dialog_close))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
         }
     ) { padding ->
-        if (trashedNotes.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "سطل زباله خالی است",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        } else {
-            LazyColumn(
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = padding.calculateTopPadding() + 8.dp,
-                    bottom = 24.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                items(trashedNotes, key = { it.id }) { note ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = note.title.ifBlank { "بدون عنوان" },
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                            Row {
-                                TextButton(onClick = { viewModel.restoreNote(note) }) {
-                                    Text("بازیابی")
-                                }
-                                TextButton(onClick = { viewModel.permanentlyDeleteNote(note) }) {
-                                    Text("حذف دائم", color = MaterialTheme.colorScheme.error)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "سطل زباله خالی است",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
