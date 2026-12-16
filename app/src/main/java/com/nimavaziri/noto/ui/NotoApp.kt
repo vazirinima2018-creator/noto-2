@@ -1,9 +1,7 @@
 package com.nimavaziri.noto.ui
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,6 +74,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -137,6 +136,19 @@ fun toggleChecklineInBody(body: String, lineIndex: Int): String {
         lines[lineIndex] = newLine
     }
     return lines.joinToString("\n")
+}
+
+/* ==================== Profile Name Helper ==================== */
+
+// Reads the user name saved by the profile card in MoreScreens.kt
+@Composable
+private fun rememberProfileName(): String {
+    val context = LocalContext.current
+    return remember {
+        context.getSharedPreferences("noto_user_profile", Context.MODE_PRIVATE)
+            .getString("user_name", "Nima Vaziri")
+            .orEmpty()
+    }
 }
 
 /* ==================== Main NotoApp Container ==================== */
@@ -368,7 +380,7 @@ fun TodayScreen(
 ) {
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
     val recentNotes by viewModel.recentNotes.collectAsStateWithLifecycle()
-    val prefs by viewModel.preferences.collectAsStateWithLifecycle()
+    val profileName = rememberProfileName()
 
     var quickTaskTitle by remember { mutableStateOf("") }
 
@@ -385,7 +397,7 @@ fun TodayScreen(
             ) {
                 Column {
                     Text(
-                        text = if (prefs.fullName.isNotBlank()) "سلام، ${prefs.fullName}" else stringResource(R.string.today_headline),
+                        text = if (profileName.isNotBlank()) "سلام، $profileName" else stringResource(R.string.today_headline),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -402,7 +414,7 @@ fun TodayScreen(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = prefs.fullName.take(1).ifBlank { "N" },
+                            text = profileName.take(1).ifBlank { "N" },
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             fontSize = 20.sp
