@@ -1,7 +1,6 @@
 package com.nimavaziri.noto.ui
 
 import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -34,6 +32,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nimavaziri.noto.R
 import com.nimavaziri.noto.data.*
+import com.nimavaziri.noto.data.model.*
+import com.nimavaziri.noto.data.entity.*
+import com.nimavaziri.noto.data.local.*
+import com.nimavaziri.noto.data.local.entity.*
+import com.nimavaziri.noto.data.db.*
+import com.nimavaziri.noto.model.*
 import com.nimavaziri.noto.viewmodel.NotoViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -96,7 +100,6 @@ fun NotoApp(viewModel: NotoViewModel) {
     val tasks by viewModel.tasks.collectAsState(initial = emptyList())
     val notes by viewModel.notes.collectAsState(initial = emptyList())
     val projects by viewModel.projects.collectAsState(initial = emptyList())
-    val tags by viewModel.tags.collectAsState(initial = emptyList())
     val interests by viewModel.interests.collectAsState(initial = emptyList())
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
     val prefs by viewModel.preferences.collectAsState(initial = UserPreferences())
@@ -195,7 +198,7 @@ fun NotoApp(viewModel: NotoViewModel) {
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                         shape = CircleShape
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_task))
+                        Icon(Icons.Default.Add, contentDescription = "افزودن کار")
                     }
                 }
                 NotoTab.NOTES -> {
@@ -208,7 +211,7 @@ fun NotoApp(viewModel: NotoViewModel) {
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                         shape = CircleShape
                     ) {
-                        Icon(Icons.Default.EditNote, contentDescription = stringResource(R.string.add_note))
+                        Icon(Icons.Default.EditNote, contentDescription = "افزودن یادداشت")
                     }
                 }
                 else -> {}
@@ -227,7 +230,7 @@ fun NotoApp(viewModel: NotoViewModel) {
                         notes = notes,
                         todayIso = todayIso,
                         onToggleTask = { task ->
-                            viewModel.toggleTaskStatus(task.id, task.status != TaskStatus.COMPLETED)
+                            viewModel.updateTask(task.copy(isCompleted = !task.isCompleted, updatedAt = System.currentTimeMillis()))
                         },
                         onEditTask = { task ->
                             editingTask = task
@@ -258,14 +261,14 @@ fun NotoApp(viewModel: NotoViewModel) {
                         tasks = tasks,
                         projects = projects,
                         onToggleTask = { task ->
-                            viewModel.toggleTaskStatus(task.id, task.status != TaskStatus.COMPLETED)
+                            viewModel.updateTask(task.copy(isCompleted = !task.isCompleted, updatedAt = System.currentTimeMillis()))
                         },
                         onEditTask = { task ->
                             editingTask = task
                             isTaskEditorOpen = true
                         },
                         onDeleteTask = { task ->
-                            viewModel.deleteTask(task.id)
+                            viewModel.deleteTask(task)
                         },
                         onQuickAddTask = { title ->
                             viewModel.addTask(
@@ -290,7 +293,7 @@ fun NotoApp(viewModel: NotoViewModel) {
                             viewModel.updateNote(note.copy(isPinned = !note.isPinned, updatedAt = System.currentTimeMillis()))
                         },
                         onDeleteNote = { note ->
-                            viewModel.deleteNote(note.id)
+                            viewModel.deleteNote(note)
                         },
                         onToggleChecklist = { note, lineIdx ->
                             val updatedBody = toggleChecklistLineInBody(note.body, lineIdx)
@@ -325,7 +328,7 @@ fun NotoApp(viewModel: NotoViewModel) {
         }
     }
 
-    // Task Editor Sheet / Dialog
+    // Task Editor Dialog
     if (isTaskEditorOpen) {
         TaskEditorDialog(
             task = editingTask,
@@ -343,7 +346,7 @@ fun NotoApp(viewModel: NotoViewModel) {
         )
     }
 
-    // Note Editor Sheet / Dialog
+    // Note Editor Dialog
     if (isNoteEditorOpen) {
         NoteEditorDialog(
             note = editingNote,
@@ -362,7 +365,7 @@ fun NotoApp(viewModel: NotoViewModel) {
 }
 
 // ==========================================
-// 1. TODAY TAB (MINIMAL NOTION STYLE - NO AVATAR)
+// 1. TODAY TAB (MINIMAL NOTION STYLE)
 // ==========================================
 @Composable
 fun TodayTabContent(
@@ -379,9 +382,9 @@ fun TodayTabContent(
     var quickTaskText by remember { mutableStateOf("") }
 
     val todayTasks = remember(tasks, todayIso) {
-        tasks.filter { it.dueDate == todayIso || (it.status != TaskStatus.COMPLETED && it.dueDate != null && it.dueDate < todayIso) }
+        tasks.filter { it.dueDate == todayIso || (!it.isCompleted && it.dueDate != null && it.dueDate < todayIso) }
     }
-    val completedCount = todayTasks.count { it.status == TaskStatus.COMPLETED }
+    val completedCount = todayTasks.count { it.isCompleted }
     val pinnedNotes = remember(notes) { notes.filter { it.isPinned } }
 
     LazyColumn(
@@ -415,7 +418,7 @@ fun TodayTabContent(
                 value = quickTaskText,
                 onValueChange = { quickTaskText = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(stringResource(R.string.quick_add_task_hint), fontSize = 14.sp) },
+                placeholder = { Text("ثبت سریع کار جدید...", fontSize = 14.sp) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 trailingIcon = {
@@ -462,7 +465,7 @@ fun TodayTabContent(
                 ) {
                     Box(modifier = Modifier.padding(24.dp), contentAlignment = Alignment.Center) {
                         Text(
-                            text = stringResource(R.string.no_tasks_today),
+                            text = "امروز هیچ کاری برنامه‌ریزی نشده است",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -518,16 +521,13 @@ fun TasksTabContent(
     onQuickAddTask: (String) -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
-    var selectedProjectId by remember { mutableStateOf<String?>(null) }
     var quickTaskText by remember { mutableStateOf("") }
     val focusManager = LocalFocusManager.current
 
-    val filteredTasks = remember(tasks, searchQuery, selectedProjectId) {
+    val filteredTasks = remember(tasks, searchQuery) {
         tasks.filter { task ->
-            val matchSearch = searchQuery.isBlank() || task.title.contains(searchQuery, ignoreCase = true) || (task.description?.contains(searchQuery, ignoreCase = true) == true)
-            val matchProject = selectedProjectId == null || task.projectId == selectedProjectId
-            matchSearch && matchProject
-        }.sortedWith(compareBy<Task> { it.status == TaskStatus.COMPLETED }.thenByDescending { it.priority.ordinal })
+            searchQuery.isBlank() || task.title.contains(searchQuery, ignoreCase = true) || (task.description?.contains(searchQuery, ignoreCase = true) == true)
+        }.sortedWith(compareBy<Task> { it.isCompleted }.thenByDescending { it.priority })
     }
 
     LazyColumn(
@@ -551,7 +551,7 @@ fun TasksTabContent(
                 value = quickTaskText,
                 onValueChange = { quickTaskText = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(stringResource(R.string.quick_add_task_hint), fontSize = 14.sp) },
+                placeholder = { Text("ثبت سریع کار جدید...", fontSize = 14.sp) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 trailingIcon = {
@@ -580,31 +580,6 @@ fun TasksTabContent(
             )
         }
 
-        // Project Filter Chips
-        if (projects.isNotEmpty()) {
-            item {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    item {
-                        FilterChip(
-                            selected = selectedProjectId == null,
-                            onClick = { selectedProjectId = null },
-                            label = { Text(stringResource(R.string.filter_all)) }
-                        )
-                    }
-                    items(projects) { project ->
-                        FilterChip(
-                            selected = selectedProjectId == project.id,
-                            onClick = { selectedProjectId = if (selectedProjectId == project.id) null else project.id },
-                            label = { Text(project.name) }
-                        )
-                    }
-                }
-            }
-        }
-
         if (filteredTasks.isEmpty()) {
             item {
                 Box(
@@ -614,7 +589,7 @@ fun TasksTabContent(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(R.string.no_tasks_found),
+                        text = "کاری یافت نشد",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -647,13 +622,10 @@ fun NotesTabContent(
     onToggleChecklist: (Note, Int) -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
-    var selectedProjectId by remember { mutableStateOf<String?>(null) }
 
-    val filteredNotes = remember(notes, searchQuery, selectedProjectId) {
+    val filteredNotes = remember(notes, searchQuery) {
         notes.filter { note ->
-            val matchSearch = searchQuery.isBlank() || note.title.contains(searchQuery, ignoreCase = true) || note.body.contains(searchQuery, ignoreCase = true)
-            val matchProject = selectedProjectId == null || note.projectId == selectedProjectId
-            matchSearch && matchProject
+            searchQuery.isBlank() || note.title.contains(searchQuery, ignoreCase = true) || note.body.contains(searchQuery, ignoreCase = true)
         }.sortedWith(compareByDescending<Note> { it.isPinned }.thenByDescending { it.updatedAt })
     }
 
@@ -677,7 +649,7 @@ fun NotesTabContent(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(stringResource(R.string.search_hint), fontSize = 14.sp) },
+                placeholder = { Text("جستجو در یادداشت‌ها...", fontSize = 14.sp) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
@@ -697,7 +669,7 @@ fun NotesTabContent(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(R.string.no_notes_found),
+                        text = "یادداشتی یافت نشد",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -728,12 +700,12 @@ fun TaskCardItem(
     onToggle: () -> Unit,
     onClick: () -> Unit
 ) {
-    val isCompleted = task.status == TaskStatus.COMPLETED
+    val isCompleted = task.isCompleted
     val priorityColor = when (task.priority) {
-        Priority.HIGH -> Color(0xFFE53935)
-        Priority.MEDIUM -> Color(0xFFFB8C00)
-        Priority.LOW -> Color(0xFF1E88E5)
-        Priority.NONE -> MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+        3 -> Color(0xFFE53935)
+        2 -> Color(0xFFFB8C00)
+        1 -> Color(0xFF1E88E5)
+        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
     }
 
     Card(
@@ -758,34 +730,23 @@ fun TaskCardItem(
                     .size(24.dp)
                     .clip(CircleShape)
                     .background(if (isCompleted) priorityColor else Color.Transparent)
-                    .clickable(onClick = onToggle)
-                    .then(
-                        if (!isCompleted) Modifier.background(Color.Transparent) else Modifier
-                    ),
+                    .clickable(onClick = onToggle),
                 contentAlignment = Alignment.Center
             ) {
                 if (isCompleted) {
                     Icon(
                         imageVector = Icons.Default.Check,
-                        contentDescription = stringResource(R.string.mark_complete),
+                        contentDescription = "انجام شد",
                         tint = Color.White,
                         modifier = Modifier.size(16.dp)
                     )
                 } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
-                            .padding(2.dp)
-                            .background(Color.Transparent)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            border = BorderStroke(2.dp, priorityColor),
-                            color = Color.Transparent,
-                            modifier = Modifier.fillMaxSize()
-                        ) {}
-                    }
+                    Surface(
+                        shape = CircleShape,
+                        border = BorderStroke(2.dp, priorityColor),
+                        color = Color.Transparent,
+                        modifier = Modifier.fillMaxSize()
+                    ) {}
                 }
             }
 
@@ -814,7 +775,7 @@ fun TaskCardItem(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = task.dueDate,
+                            text = task.dueDate ?: "",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -866,7 +827,7 @@ fun NoteCardItem(
                 if (note.isPinned) {
                     Icon(
                         imageVector = Icons.Default.PushPin,
-                        contentDescription = stringResource(R.string.pin),
+                        contentDescription = "سنجاق‌شده",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)
                     )
@@ -964,13 +925,22 @@ fun TaskEditorDialog(
 ) {
     var title by remember { mutableStateOf(task?.title ?: "") }
     var description by remember { mutableStateOf(task?.description ?: "") }
-    var priority by remember { mutableStateOf(task?.priority ?: Priority.NONE) }
+    var priority by remember { mutableStateOf(task?.priority ?: 0) }
     var dueDate by remember { mutableStateOf(task?.dueDate ?: todayIso) }
+
+    val priorityOptions = remember {
+        listOf(
+            3 to "فوری (قرمز)",
+            2 to "متوسط (نارنجی)",
+            1 to "عادی (آبی)",
+            0 to "بدون اولویت"
+        )
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(if (task == null) stringResource(R.string.add_task) else stringResource(R.string.edit))
+            Text(if (task == null) "افزودن کار جدید" else "ویرایش کار")
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -991,21 +961,15 @@ fun TaskEditorDialog(
                 )
 
                 Text("اولویت:", style = MaterialTheme.typography.labelMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Priority.values().forEach { p ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    for ((pVal, pLabel) in priorityOptions) {
                         FilterChip(
-                            selected = priority == p,
-                            onClick = { priority = p },
-                            label = {
-                                Text(
-                                    when (p) {
-                                        Priority.HIGH -> stringResource(R.string.priority_high)
-                                        Priority.MEDIUM -> stringResource(R.string.priority_medium)
-                                        Priority.LOW -> stringResource(R.string.priority_low)
-                                        Priority.NONE -> stringResource(R.string.priority_none)
-                                    }
-                                )
-                            }
+                            selected = priority == pVal,
+                            onClick = { priority = pVal },
+                            label = { Text(pLabel, fontSize = 11.sp) }
                         )
                     }
                 }
@@ -1026,12 +990,12 @@ fun TaskEditorDialog(
                     }
                 }
             ) {
-                Text(stringResource(R.string.save))
+                Text("ذخیره")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
+                Text("انصراف")
             }
         }
     )
@@ -1059,11 +1023,11 @@ fun NoteEditorDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(if (note == null) stringResource(R.string.add_note) else stringResource(R.string.edit))
+                Text(if (note == null) "افزودن یادداشت جدید" else "ویرایش یادداشت")
                 IconButton(onClick = { isPinned = !isPinned }) {
                     Icon(
                         imageVector = if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                        contentDescription = stringResource(R.string.pin),
+                        contentDescription = "سنجاق",
                         tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -1120,12 +1084,12 @@ fun NoteEditorDialog(
                     }
                 }
             ) {
-                Text(stringResource(R.string.save))
+                Text("ذخیره")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
+                Text("انصراف")
             }
         }
     )
