@@ -9,6 +9,7 @@
     <string name="nav_more">بیشتر</string>
 
     <string name="filter_all">همه</string>
+    <string name="filter_all_projects">همه</string>
     <string name="filter_done">انجام‌شده</string>
     <string name="filter_pending">در انتظار</string>
     <string name="filter_high">اولویت بالا</string>
@@ -45,6 +46,7 @@
     <string name="task_reminder">یادآور</string>
     <string name="task_mark_done">علامت‌گذاری به عنوان انجام‌شده</string>
     <string name="task_mark_pending">علامت‌گذاری به عنوان در انتظار</string>
+    <string name="mark_complete">انجام شد</string>
 
     <string name="notes_title">یادداشت‌ها</string>
     <string name="notes_search_hint">جستجوی یادداشت‌ها...</string>
@@ -136,14 +138,43 @@
     <string name="dialog_delete_title">تأیید حذف</string>
     <string name="dialog_delete_message">آیا از حذف این مورد اطمینان دارید؟</string>
 
+    <string name="action_close">بستن</string>
     <string name="action_undo">بازگردانی</string>
     <string name="action_share">اشتراک‌گذاری</string>
     <string name="action_copy">کپی</string>
     <string name="action_copied">در حافظه موقت کپی شد</string>
 
+    <string name="notif_channel_name">یادآور وظایف</string>
+    <string name="notif_channel_desc">اعلان‌های مربوط به وظایف و عادت‌های زمان‌بندی‌شده</string>
     <string name="notification_channel_tasks">یادآور وظایف</string>
     <string name="notification_channel_habits">یادآور عادت‌ها</string>
     <string name="notification_channel_focus">تایمر تمرکز</string>
+
+    <string name="onboarding_title">به نوتو خوش آمدید</string>
+    <string name="onboarding_subtitle">فضای کاری یکپارچه و آفلاین شما</string>
+    <string name="onboarding_privacy">۱۰۰٪ آفلاین و خصوصی</string>
+    <string name="onboarding_name_hint">نام خود را بنویسید</string>
+    <string name="onboarding_name_label">نام و نام خانوادگی</string>
+    <string name="onboarding_name_required">لطفاً نام خود را وارد کنید</string>
+    <string name="onboarding_choose_avatar">انتخاب آواتار</string>
+    <string name="onboarding_create_profile">شروع کار با برنامه</string>
+
+    <string name="sweet_thoughts_title">افکار شیرین</string>
+    <string name="sweet_thoughts_subtitle">دل‌نوشته‌ها، مقالات و منابع خواندنی</string>
+    <string name="sweet_thoughts_cached">آماده برای مطالعهٔ آفلاین</string>
+    <string name="sweet_thoughts_security">محتوای امن و اختصاصی</string>
+    <string name="sweet_thoughts_media_usage">رسانه‌های ذخیره‌شده: %s</string>
+    <string name="sweet_thoughts_refreshing">در حال دریافت محتوا...</string>
+    <string name="sweet_thoughts_error">خطا در بارگذاری محتوا</string>
+    <string name="sweet_thoughts_source_missing">نشانی منبع در تنظیمات تعیین نشده است</string>
+    <string name="sweet_thoughts_empty">هنوز محتوایی منتشر نشده است</string>
+    <string name="sweet_thoughts_refresh">به‌روزرسانی</string>
+    <string name="sweet_thoughts_read">مطالعه</string>
+    <string name="sweet_thoughts_open_link">بازکردن لینک</string>
+    <string name="sweet_thoughts_remove_download">حذف فایل آفلاین</string>
+    <string name="sweet_thoughts_download_pdf">دانلود PDF</string>
+    <string name="sweet_thoughts_download_image">دانلود تصویر</string>
+    <string name="sweet_thoughts_preview_image">پیش‌نمایش تصویر</string>
 
     <string name="search_hint">جستجو...</string>
     <string name="no_results">موردی یافت نشد</string>
