@@ -30,7 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nimavaziri.noto.R
-import com.nimavaziri.noto.viewmodel.NotoViewModel
 import java.io.File
 import java.io.FileOutputStream
 
@@ -192,7 +191,7 @@ fun MoreScreensHost(
             ) {
                 MoreMenuItem(
                     icon = Icons.Default.Info,
-                    title = stringResource(R.string.about),
+                    title = stringResource(R.string.more_about),
                     subtitle = "NOTO v1.3.0 • توسعه داده شده توسط Nima Vaziri",
                     onClick = { showAboutDialog = true }
                 )
@@ -215,10 +214,11 @@ fun ProfileHeaderCard(modifier: Modifier = Modifier) {
     var userName by remember { mutableStateOf(sharedPrefs.getString("user_name", "Nima Vaziri") ?: "Nima Vaziri") }
     var userTitle by remember { mutableStateOf(sharedPrefs.getString("user_bio", "تمرکز بر اهداف • زندگی سازمان‌یافته") ?: "تمرکز بر اهداف • زندگی سازمان‌یافته") }
     var avatarUriString by remember { mutableStateOf(sharedPrefs.getString("user_avatar_uri", null)) }
-
+    // Increases after each new photo so the image is reloaded even though the file path stays the same
+    var avatarVersion by remember { mutableStateOf(0) }
     var showEditDialog by remember { mutableStateOf(false) }
 
-    // Launcher to pick photo directly from Samsung gallery
+    // Launcher to pick photo directly from the phone gallery
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -233,6 +233,7 @@ fun ProfileHeaderCard(modifier: Modifier = Modifier) {
                 val localPath = file.absolutePath
                 sharedPrefs.edit().putString("user_avatar_uri", localPath).apply()
                 avatarUriString = localPath
+                avatarVersion++
             } catch (e: Exception) {
                 // ignore error
             }
@@ -260,7 +261,7 @@ fun ProfileHeaderCard(modifier: Modifier = Modifier) {
                     .clickable { galleryLauncher.launch("image/*") },
                 contentAlignment = Alignment.Center
             ) {
-                val bitmap = remember(avatarUriString) {
+                val bitmap = remember(avatarUriString, avatarVersion) {
                     if (!avatarUriString.isNullOrBlank()) {
                         try {
                             BitmapFactory.decodeFile(avatarUriString)?.asImageBitmap()
@@ -307,7 +308,7 @@ fun ProfileHeaderCard(modifier: Modifier = Modifier) {
             IconButton(onClick = { showEditDialog = true }) {
                 Icon(
                     imageVector = Icons.Default.Edit,
-                    contentDescription = stringResource(R.string.edit),
+                    contentDescription = stringResource(R.string.profile_edit_title),
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
@@ -344,7 +345,7 @@ fun ProfileEditDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.edit)) },
+        title = { Text(stringResource(R.string.profile_edit_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -367,12 +368,12 @@ fun ProfileEditDialog(
             Button(
                 onClick = { onSave(name.trim(), title.trim()) }
             ) {
-                Text(stringResource(R.string.save))
+                Text(stringResource(R.string.dialog_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
+                Text(stringResource(R.string.dialog_cancel))
             }
         }
     )
@@ -398,7 +399,9 @@ fun MoreMenuItem(
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(24.dp)
         )
+
         Spacer(modifier = Modifier.width(16.dp))
+
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -414,6 +417,7 @@ fun MoreMenuItem(
                 )
             }
         }
+
         Icon(
             imageVector = Icons.Default.ChevronRight,
             contentDescription = null,
@@ -428,7 +432,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = stringResource(R.string.about),
+                text = stringResource(R.string.more_about),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
             )
         },
@@ -452,7 +456,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
         },
         confirmButton = {
             Button(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
+                Text(stringResource(R.string.dialog_close))
             }
         }
     )
