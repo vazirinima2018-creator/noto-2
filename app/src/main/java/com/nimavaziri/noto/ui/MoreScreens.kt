@@ -38,7 +38,9 @@ fun openWebUrl(context: Context, url: String) {
     try {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
         context.startActivity(intent)
-    } catch (_: Exception) {}
+    } catch (e: Exception) {
+        // ignore error
+    }
 }
 
 @Composable
@@ -220,10 +222,10 @@ fun ProfileHeaderCard(modifier: Modifier = Modifier) {
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        uri?.let { selectedUri ->
+        if (uri != null) {
             try {
                 val file = File(context.filesDir, "user_profile_avatar.jpg")
-                context.contentResolver.openInputStream(selectedUri)?.use { input ->
+                context.contentResolver.openInputStream(uri)?.use { input ->
                     FileOutputStream(file).use { output ->
                         input.copyTo(output)
                     }
@@ -231,7 +233,9 @@ fun ProfileHeaderCard(modifier: Modifier = Modifier) {
                 val localPath = file.absolutePath
                 sharedPrefs.edit().putString("user_avatar_uri", localPath).apply()
                 avatarUriString = localPath
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                // ignore error
+            }
         }
     }
 
@@ -260,7 +264,7 @@ fun ProfileHeaderCard(modifier: Modifier = Modifier) {
                     if (!avatarUriString.isNullOrBlank()) {
                         try {
                             BitmapFactory.decodeFile(avatarUriString)?.asImageBitmap()
-                        } catch (_: Exception) {
+                        } catch (e: Exception) {
                             null
                         }
                     } else null
