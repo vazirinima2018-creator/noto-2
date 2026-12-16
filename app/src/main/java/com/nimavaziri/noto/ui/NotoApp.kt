@@ -1,87 +1,133 @@
 package com.nimavaziri.noto.ui
 
-import androidx.compose.animation.*
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CheckCircleOutline
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.FormatListNumbered
+import androidx.compose.material.icons.rounded.Interests
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimavaziri.noto.R
-import com.nimavaziri.noto.data.*
-import com.nimavaziri.noto.data.model.*
-import com.nimavaziri.noto.data.entity.*
-import com.nimavaziri.noto.data.local.*
-import com.nimavaziri.noto.data.local.entity.*
-import com.nimavaziri.noto.data.db.*
-import com.nimavaziri.noto.model.*
-import com.nimavaziri.noto.viewmodel.NotoViewModel
-import java.text.SimpleDateFormat
-import java.util.*
+import com.nimavaziri.noto.data.local.NoteEntity
+import com.nimavaziri.noto.data.local.TaskEntity
+import com.nimavaziri.noto.domain.time.RecurrenceRule
+import com.nimavaziri.noto.online.OnlineGateway
+import kotlinx.coroutines.launch
 
-enum class NotoTab {
+enum class TopTab {
     TODAY, TASKS, NOTES, INTERESTS, MORE
 }
 
-data class NoteCheckItem(
+/* ==================== Checklist Helper Functions ==================== */
+
+data class ChecklistLine(
     val lineIndex: Int,
     val isChecked: Boolean,
-    val text: String
+    val text: String,
+    val isChecklist: Boolean
 )
 
-fun parseNoteChecklistItems(body: String): List<NoteCheckItem> {
+fun parseNoteLines(body: String): List<ChecklistLine> {
     if (body.isBlank()) return emptyList()
-    val items = mutableListOf<NoteCheckItem>()
-    body.lines().forEachIndexed { index, line ->
+    return body.lines().mapIndexed { index, line ->
         val trimmed = line.trimStart()
         when {
-            trimmed.startsWith("- [x] ", true) || trimmed.startsWith("[x] ", true) -> {
-                val prefixLen = if (trimmed.startsWith("- [x] ", true)) 6 else 4
-                items.add(NoteCheckItem(index, true, trimmed.substring(prefixLen)))
+            trimmed.startsWith("- [x] ", ignoreCase = true) || trimmed.startsWith("[x] ", ignoreCase = true) -> {
+                val prefix = if (trimmed.startsWith("- [x] ", ignoreCase = true)) "- [x] " else "[x] "
+                ChecklistLine(index, true, trimmed.substring(prefix.length), true)
             }
             trimmed.startsWith("- [ ] ") || trimmed.startsWith("[ ] ") -> {
-                val prefixLen = if (trimmed.startsWith("- [ ] ")) 6 else 4
-                items.add(NoteCheckItem(index, false, trimmed.substring(prefixLen)))
+                val prefix = if (trimmed.startsWith("- [ ] ")) "- [ ] " else "[ ] "
+                ChecklistLine(index, false, trimmed.substring(prefix.length), true)
             }
+            else -> ChecklistLine(index, false, line, false)
         }
     }
-    return items
 }
 
-fun toggleChecklistLineInBody(body: String, lineIndex: Int): String {
+fun toggleChecklineInBody(body: String, lineIndex: Int): String {
     val lines = body.lines().toMutableList()
     if (lineIndex in lines.indices) {
         val line = lines[lineIndex]
         val trimmed = line.trimStart()
-        val leadingSpaces = line.substring(0, line.length - trimmed.length)
+        val indent = line.substring(0, line.length - trimmed.length)
         val newLine = when {
-            trimmed.startsWith("- [x] ", true) -> leadingSpaces + "- [ ] " + trimmed.substring(6)
-            trimmed.startsWith("[x] ", true) -> leadingSpaces + "[ ] " + trimmed.substring(4)
-            trimmed.startsWith("- [ ] ") -> leadingSpaces + "- [x] " + trimmed.substring(6)
-            trimmed.startsWith("[ ] ") -> leadingSpaces + "[x] " + trimmed.substring(4)
+            trimmed.startsWith("- [ ] ") -> indent + "- [x] " + trimmed.substring(6)
+            trimmed.startsWith("- [x] ", ignoreCase = true) -> indent + "- [ ] " + trimmed.substring(6)
+            trimmed.startsWith("[ ] ") -> indent + "[x] " + trimmed.substring(4)
+            trimmed.startsWith("[x] ", ignoreCase = true) -> indent + "[ ] " + trimmed.substring(4)
             else -> line
         }
         lines[lineIndex] = newLine
@@ -89,694 +135,923 @@ fun toggleChecklistLineInBody(body: String, lineIndex: Int): String {
     return lines.joinToString("\n")
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/* ==================== Main NotoApp Container ==================== */
+
 @Composable
-fun NotoApp(viewModel: NotoViewModel) {
-    val context = LocalContext.current
-    var currentTab by remember { mutableStateOf(NotoTab.TODAY) }
-    var showSweetThoughts by remember { mutableStateOf(false) }
+fun NotoApp(
+    viewModel: NotoViewModel,
+    onlineGateway: OnlineGateway,
+    modifier: Modifier = Modifier
+) {
+    var currentTab by remember { mutableStateOf(TopTab.TODAY) }
+    var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
+    var isNewTaskDialog by remember { mutableStateOf(false) }
+    var editingNote by remember { mutableStateOf<NoteEntity?>(null) }
+    var isNewNoteScreen by remember { mutableStateOf(false) }
+    var showSweetThoughts by rememberSaveable { mutableStateOf(false) }
 
-    // State collections from ViewModel
-    val tasks by viewModel.tasks.collectAsState(initial = emptyList())
-    val notes by viewModel.notes.collectAsState(initial = emptyList())
-    val projects by viewModel.projects.collectAsState(initial = emptyList())
-    val interests by viewModel.interests.collectAsState(initial = emptyList())
-    val transactions by viewModel.transactions.collectAsState(initial = emptyList())
-    val prefs by viewModel.preferences.collectAsState(initial = UserPreferences())
+    val prefs by viewModel.preferences.collectAsStateWithLifecycle()
+    val interests by viewModel.interests.collectAsStateWithLifecycle()
+    val transactions by viewModel.financeTransactions.collectAsStateWithLifecycle()
+    val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
+    val isPersian = prefs.languageTag.startsWith("fa")
 
-    // Dialog & Editing States
-    var editingTask by remember { mutableStateOf<Task?>(null) }
-    var isTaskEditorOpen by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
-    var editingNote by remember { mutableStateOf<Note?>(null) }
-    var isNoteEditorOpen by remember { mutableStateOf(false) }
+    val isNoteEditorOpen = editingNote != null || isNewNoteScreen
+    val isTaskDialogOpen = editingTask != null || isNewTaskDialog
+    val hasBottomBar = !isNoteEditorOpen && !showSweetThoughts
 
-    val todayIso = remember {
-        SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+    // Show status messages from the ViewModel (Sweet Thoughts, podcasts, backup)
+    LaunchedEffect(statusMessage) {
+        val message = statusMessage
+        if (!message.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(message)
+            viewModel.clearStatusMessage()
+        }
     }
 
-    if (showSweetThoughts) {
-        SweetThoughtsScreen(
-            viewModel = viewModel,
-            onBack = { showSweetThoughts = false }
+    // Note editor handles its own back button (it saves the note).
+    BackHandler(enabled = isTaskDialogOpen || showSweetThoughts) {
+        if (isTaskDialogOpen) {
+            editingTask = null
+            isNewTaskDialog = false
+        } else {
+            showSweetThoughts = false
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        when {
+            isNoteEditorOpen -> NoteEditorScreen(
+                initialNote = editingNote,
+                onClose = {
+                    editingNote = null
+                    isNewNoteScreen = false
+                },
+                onSave = { id, title, body ->
+                    viewModel.saveNote(id = id, title = title, body = body, projectId = null)
+                    editingNote = null
+                    isNewNoteScreen = false
+                    scope.launch {
+                        snackbarHostState.showSnackbar(if (isPersian) "یادداشت ذخیره شد" else "Note saved")
+                    }
+                },
+                onDelete = { noteId ->
+                    viewModel.deleteNote(noteId)
+                    editingNote = null
+                    isNewNoteScreen = false
+                    scope.launch {
+                        snackbarHostState.showSnackbar(if (isPersian) "یادداشت حذف شد" else "Note deleted")
+                    }
+                }
+            )
+
+            showSweetThoughts -> Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+            ) {
+                SweetThoughtsScreen(
+                    viewModel = viewModel,
+                    onlineGateway = onlineGateway,
+                    isPersian = isPersian,
+                    onBack = { showSweetThoughts = false }
+                )
+            }
+
+            else -> Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                contentWindowInsets = WindowInsets.safeDrawing,
+                bottomBar = {
+                    NotoBottomNavigationBar(
+                        currentTab = currentTab,
+                        onSelectTab = { currentTab = it }
+                    )
+                }
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    when (currentTab) {
+                        TopTab.TODAY -> TodayScreen(
+                            viewModel = viewModel,
+                            isPersian = isPersian,
+                            onOpenNote = { note -> editingNote = note },
+                            onNewNote = { isNewNoteScreen = true },
+                            onOpenTask = { task -> editingTask = task },
+                            onNewTask = { isNewTaskDialog = true }
+                        )
+                        TopTab.TASKS -> TasksScreen(
+                            viewModel = viewModel,
+                            isPersian = isPersian,
+                            onOpenTask = { task -> editingTask = task },
+                            onNewTask = { isNewTaskDialog = true }
+                        )
+                        TopTab.NOTES -> NotesScreen(
+                            viewModel = viewModel,
+                            isPersian = isPersian,
+                            onOpenNote = { note -> editingNote = note },
+                            onNewNote = { isNewNoteScreen = true }
+                        )
+                        TopTab.INTERESTS -> InterestsHubScreen(
+                            prefs = prefs,
+                            todayIso = viewModel.todayIso(),
+                            isPersian = isPersian,
+                            interests = interests,
+                            transactions = transactions,
+                            onEditProfile = { currentTab = TopTab.MORE },
+                            onAddInterest = { category, title, subtitle, status, rating, metricMinutes ->
+                                viewModel.addInterest(category, title, subtitle, status, rating, metricMinutes)
+                            },
+                            onCycleStatus = { item -> viewModel.cycleInterestStatus(item) },
+                            onUpdateRating = { item, rating -> viewModel.updateInterestRating(item, rating) },
+                            onDeleteInterest = { id -> viewModel.deleteInterest(id) },
+                            onAddTransaction = { type, amountToman, category, title ->
+                                viewModel.addFinanceTransaction(type, amountToman, category, title)
+                            },
+                            onDeleteTransaction = { id -> viewModel.deleteFinanceTransaction(id) }
+                        )
+                        TopTab.MORE -> MoreScreensHost(
+                            viewModel = viewModel,
+                            onNavigateToSweetThoughts = { showSweetThoughts = true }
+                        )
+                    }
+                }
+            }
+        }
+
+        if (isTaskDialogOpen) {
+            TaskEditorDialog(
+                initialTask = editingTask,
+                isPersian = isPersian,
+                onDismiss = {
+                    editingTask = null
+                    isNewTaskDialog = false
+                },
+                onSave = { id, title, dueDate ->
+                    viewModel.saveTask(
+                        id = id,
+                        title = title,
+                        dueDateIso = dueDate,
+                        reminderLocalHour = null,
+                        reminderLocalMinute = null,
+                        requestExactAlarm = false,
+                        recurrenceRule = RecurrenceRule.NONE,
+                        projectId = null,
+                        relatedNoteId = null
+                    )
+                    editingTask = null
+                    isNewTaskDialog = false
+                },
+                onDelete = { taskId ->
+                    viewModel.deleteTask(taskId)
+                    editingTask = null
+                    isNewTaskDialog = false
+                }
+            )
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = if (hasBottomBar) 88.dp else 16.dp
+                )
         )
-        return
+    }
+}
+
+/* ==================== Minimal Material 3 Bottom Navigation ==================== */
+
+@Composable
+private fun NotoBottomNavigationBar(
+    currentTab: TopTab,
+    onSelectTab: (TopTab) -> Unit
+) {
+    val navItems = listOf(
+        Triple(TopTab.TODAY, Icons.Rounded.WbSunny, R.string.nav_today),
+        Triple(TopTab.TASKS, Icons.Rounded.CheckCircleOutline, R.string.nav_tasks),
+        Triple(TopTab.NOTES, Icons.Rounded.Description, R.string.nav_notes),
+        Triple(TopTab.INTERESTS, Icons.Rounded.Interests, R.string.nav_interests),
+        Triple(TopTab.MORE, Icons.Rounded.MoreHoriz, R.string.nav_more)
+    )
+
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 2.dp
+    ) {
+        navItems.forEach { (tab, icon, labelRes) ->
+            val selected = currentTab == tab
+            val label = stringResource(labelRes)
+            NavigationBarItem(
+                selected = selected,
+                onClick = { onSelectTab(tab) },
+                icon = {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = label,
+                        modifier = Modifier.size(22.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            )
+        }
+    }
+}
+
+/* ==================== Notion-Style Today Screen ==================== */
+
+@Composable
+fun TodayScreen(
+    viewModel: NotoViewModel,
+    isPersian: Boolean,
+    onOpenNote: (NoteEntity) -> Unit,
+    onNewNote: () -> Unit,
+    onOpenTask: (TaskEntity) -> Unit,
+    onNewTask: () -> Unit
+) {
+    val tasks by viewModel.tasks.collectAsStateWithLifecycle()
+    val recentNotes by viewModel.recentNotes.collectAsStateWithLifecycle()
+    var quickTaskTitle by remember { mutableStateOf("") }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Clean Minimal Header (Notion Style)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(R.string.today_headline),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = if (isPersian) "همه‌چی سر جای خودش" else "Everything in its place",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        // Quick Capture Task Input (TickTick Style)
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = quickTaskTitle,
+                        onValueChange = { quickTaskTitle = it },
+                        placeholder = { Text(stringResource(R.string.task_title_hint)) },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    IconButton(
+                        onClick = {
+                            if (quickTaskTitle.isNotBlank()) {
+                                viewModel.quickAddTodayTask(quickTaskTitle)
+                                quickTaskTitle = ""
+                            }
+                        }
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+
+        // Tasks Header
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.today_tasks_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                TextButton(onClick = onNewTask) {
+                    Text("+ " + stringResource(R.string.tasks_add))
+                }
+            }
+        }
+
+        if (tasks.isEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.today_empty_tasks),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            items(tasks.take(5), key = { it.id }) { task ->
+                TaskItemCard(
+                    task = task,
+                    onToggle = { viewModel.toggleTaskCompleted(task) },
+                    onClick = { onOpenTask(task) }
+                )
+            }
+        }
+
+        // Notes Header
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.today_notes_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                TextButton(onClick = onNewNote) {
+                    Text("+ " + stringResource(R.string.notes_add))
+                }
+            }
+        }
+
+        if (recentNotes.isEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.today_empty_notes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            items(recentNotes.take(4), key = { it.id }) { note ->
+                InteractiveNoteCard(
+                    note = note,
+                    onClick = { onOpenNote(note) },
+                    onToggleCheckline = { lineIdx ->
+                        val updatedBody = toggleChecklineInBody(note.body, lineIdx)
+                        viewModel.saveNote(id = note.id, title = note.title, body = updatedBody, projectId = note.projectId)
+                    }
+                )
+            }
+        }
+    }
+}
+
+/* ==================== Tasks Screen ==================== */
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TasksScreen(
+    viewModel: NotoViewModel,
+    isPersian: Boolean,
+    onOpenTask: (TaskEntity) -> Unit,
+    onNewTask: () -> Unit
+) {
+    val tasks by viewModel.tasks.collectAsStateWithLifecycle()
+    var filterMode by remember { mutableStateOf(0) }
+
+    val filteredTasks = remember(tasks, filterMode) {
+        when (filterMode) {
+            1 -> tasks.filter { !it.isCompleted }
+            2 -> tasks.filter { it.isCompleted }
+            else -> tasks
+        }
     }
 
     Scaffold(
-        bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                tonalElevation = 8.dp
-            ) {
-                NavigationBarItem(
-                    selected = currentTab == NotoTab.TODAY,
-                    onClick = { currentTab = NotoTab.TODAY },
-                    icon = {
-                        Icon(
-                            if (currentTab == NotoTab.TODAY) Icons.Filled.Today else Icons.Outlined.Today,
-                            contentDescription = stringResource(R.string.tab_today)
-                        )
-                    },
-                    label = { Text(stringResource(R.string.tab_today), fontSize = 12.sp) }
-                )
-                NavigationBarItem(
-                    selected = currentTab == NotoTab.TASKS,
-                    onClick = { currentTab = NotoTab.TASKS },
-                    icon = {
-                        Icon(
-                            if (currentTab == NotoTab.TASKS) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
-                            contentDescription = stringResource(R.string.tab_tasks)
-                        )
-                    },
-                    label = { Text(stringResource(R.string.tab_tasks), fontSize = 12.sp) }
-                )
-                NavigationBarItem(
-                    selected = currentTab == NotoTab.NOTES,
-                    onClick = { currentTab = NotoTab.NOTES },
-                    icon = {
-                        Icon(
-                            if (currentTab == NotoTab.NOTES) Icons.Filled.Description else Icons.Outlined.Description,
-                            contentDescription = stringResource(R.string.tab_notes)
-                        )
-                    },
-                    label = { Text(stringResource(R.string.tab_notes), fontSize = 12.sp) }
-                )
-                NavigationBarItem(
-                    selected = currentTab == NotoTab.INTERESTS,
-                    onClick = { currentTab = NotoTab.INTERESTS },
-                    icon = {
-                        Icon(
-                            if (currentTab == NotoTab.INTERESTS) Icons.Filled.Headphones else Icons.Outlined.Headphones,
-                            contentDescription = stringResource(R.string.tab_interests)
-                        )
-                    },
-                    label = { Text(stringResource(R.string.tab_interests), fontSize = 12.sp) }
-                )
-                NavigationBarItem(
-                    selected = currentTab == NotoTab.MORE,
-                    onClick = { currentTab = NotoTab.MORE },
-                    icon = {
-                        Icon(
-                            if (currentTab == NotoTab.MORE) Icons.Filled.MoreHoriz else Icons.Outlined.MoreHoriz,
-                            contentDescription = stringResource(R.string.tab_more)
-                        )
-                    },
-                    label = { Text(stringResource(R.string.tab_more), fontSize = 12.sp) }
-                )
-            }
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.tasks_title), fontWeight = FontWeight.Bold) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
         },
         floatingActionButton = {
-            when (currentTab) {
-                NotoTab.TODAY, NotoTab.TASKS -> {
-                    FloatingActionButton(
-                        onClick = {
-                            editingTask = null
-                            isTaskEditorOpen = true
-                        },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        shape = CircleShape
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = "افزودن کار")
-                    }
-                }
-                NotoTab.NOTES -> {
-                    FloatingActionButton(
-                        onClick = {
-                            editingNote = null
-                            isNoteEditorOpen = true
-                        },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        shape = CircleShape
-                    ) {
-                        Icon(Icons.Default.EditNote, contentDescription = "افزودن یادداشت")
-                    }
-                }
-                else -> {}
+            FloatingActionButton(
+                onClick = onNewTask,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null)
             }
         }
-    ) { paddingValues ->
-        Box(
+    ) { padding ->
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(padding)
         ) {
-            when (currentTab) {
-                NotoTab.TODAY -> {
-                    TodayTabContent(
-                        tasks = tasks,
-                        notes = notes,
-                        todayIso = todayIso,
-                        onToggleTask = { task ->
-                            viewModel.updateTask(task.copy(isCompleted = !task.isCompleted, updatedAt = System.currentTimeMillis()))
-                        },
-                        onEditTask = { task ->
-                            editingTask = task
-                            isTaskEditorOpen = true
-                        },
-                        onQuickAddTask = { title ->
-                            viewModel.addTask(
-                                Task(
-                                    title = title,
-                                    dueDate = todayIso,
-                                    createdAt = System.currentTimeMillis()
-                                )
-                            )
-                        },
-                        onToggleNoteChecklist = { note, lineIdx ->
-                            val updatedBody = toggleChecklistLineInBody(note.body, lineIdx)
-                            viewModel.updateNote(note.copy(body = updatedBody, updatedAt = System.currentTimeMillis()))
-                        },
-                        onEditNote = { note ->
-                            editingNote = note
-                            isNoteEditorOpen = true
-                        }
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item {
+                    FilterChip(
+                        selected = filterMode == 0,
+                        onClick = { filterMode = 0 },
+                        label = { Text(stringResource(R.string.filter_all)) }
                     )
                 }
-
-                NotoTab.TASKS -> {
-                    TasksTabContent(
-                        tasks = tasks,
-                        projects = projects,
-                        onToggleTask = { task ->
-                            viewModel.updateTask(task.copy(isCompleted = !task.isCompleted, updatedAt = System.currentTimeMillis()))
-                        },
-                        onEditTask = { task ->
-                            editingTask = task
-                            isTaskEditorOpen = true
-                        },
-                        onDeleteTask = { task ->
-                            viewModel.deleteTask(task)
-                        },
-                        onQuickAddTask = { title ->
-                            viewModel.addTask(
-                                Task(
-                                    title = title,
-                                    createdAt = System.currentTimeMillis()
-                                )
-                            )
-                        }
+                item {
+                    FilterChip(
+                        selected = filterMode == 1,
+                        onClick = { filterMode = 1 },
+                        label = { Text(stringResource(R.string.filter_pending)) }
                     )
                 }
-
-                NotoTab.NOTES -> {
-                    NotesTabContent(
-                        notes = notes,
-                        projects = projects,
-                        onEditNote = { note ->
-                            editingNote = note
-                            isNoteEditorOpen = true
-                        },
-                        onTogglePin = { note ->
-                            viewModel.updateNote(note.copy(isPinned = !note.isPinned, updatedAt = System.currentTimeMillis()))
-                        },
-                        onDeleteNote = { note ->
-                            viewModel.deleteNote(note)
-                        },
-                        onToggleChecklist = { note, lineIdx ->
-                            val updatedBody = toggleChecklistLineInBody(note.body, lineIdx)
-                            viewModel.updateNote(note.copy(body = updatedBody, updatedAt = System.currentTimeMillis()))
-                        }
-                    )
-                }
-
-                NotoTab.INTERESTS -> {
-                    InterestsHubScreen(
-                        prefs = prefs,
-                        todayIso = todayIso,
-                        interests = interests,
-                        transactions = transactions,
-                        onEditProfile = { currentTab = NotoTab.MORE },
-                        onAddInterest = { viewModel.addInterest(it) },
-                        onCycleStatus = { id, nextStatus -> viewModel.cycleInterestStatus(id, nextStatus) },
-                        onUpdateRating = { id, rating -> viewModel.updateInterestRating(id, rating) },
-                        onDeleteInterest = { id -> viewModel.deleteInterest(id) },
-                        onAddTransaction = { viewModel.addTransaction(it) },
-                        onDeleteTransaction = { id -> viewModel.deleteTransaction(id) }
-                    )
-                }
-
-                NotoTab.MORE -> {
-                    MoreScreensHost(
-                        viewModel = viewModel,
-                        onNavigateToSweetThoughts = { showSweetThoughts = true }
+                item {
+                    FilterChip(
+                        selected = filterMode == 2,
+                        onClick = { filterMode = 2 },
+                        label = { Text(stringResource(R.string.filter_done)) }
                     )
                 }
             }
-        }
-    }
 
-    // Task Editor Dialog
-    if (isTaskEditorOpen) {
-        TaskEditorDialog(
-            task = editingTask,
-            projects = projects,
-            todayIso = todayIso,
-            onDismiss = { isTaskEditorOpen = false },
-            onSave = { updatedTask ->
-                if (editingTask == null) {
-                    viewModel.addTask(updatedTask)
-                } else {
-                    viewModel.updateTask(updatedTask)
-                }
-                isTaskEditorOpen = false
-            }
-        )
-    }
-
-    // Note Editor Dialog
-    if (isNoteEditorOpen) {
-        NoteEditorDialog(
-            note = editingNote,
-            projects = projects,
-            onDismiss = { isNoteEditorOpen = false },
-            onSave = { updatedNote ->
-                if (editingNote == null) {
-                    viewModel.addNote(updatedNote)
-                } else {
-                    viewModel.updateNote(updatedNote)
-                }
-                isNoteEditorOpen = false
-            }
-        )
-    }
-}
-
-// ==========================================
-// 1. TODAY TAB (MINIMAL NOTION STYLE)
-// ==========================================
-@Composable
-fun TodayTabContent(
-    tasks: List<Task>,
-    notes: List<Note>,
-    todayIso: String,
-    onToggleTask: (Task) -> Unit,
-    onEditTask: (Task) -> Unit,
-    onQuickAddTask: (String) -> Unit,
-    onToggleNoteChecklist: (Note, Int) -> Unit,
-    onEditNote: (Note) -> Unit
-) {
-    val focusManager = LocalFocusManager.current
-    var quickTaskText by remember { mutableStateOf("") }
-
-    val todayTasks = remember(tasks, todayIso) {
-        tasks.filter { it.dueDate == todayIso || (!it.isCompleted && it.dueDate != null && it.dueDate < todayIso) }
-    }
-    val completedCount = todayTasks.count { it.isCompleted }
-    val pinnedNotes = remember(notes) { notes.filter { it.isPinned } }
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        // Minimal Clean Header
-        item {
-            Spacer(modifier = Modifier.height(12.dp))
-            Column {
-                Text(
-                    text = stringResource(R.string.tab_today),
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (todayTasks.isNotEmpty()) {
-                    Text(
-                        text = "$completedCount از ${todayTasks.size} کار انجام شده",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        // Quick Add Bar (TickTick Style)
-        item {
-            OutlinedTextField(
-                value = quickTaskText,
-                onValueChange = { quickTaskText = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("ثبت سریع کار جدید...", fontSize = 14.sp) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                trailingIcon = {
-                    if (quickTaskText.isNotBlank()) {
-                        IconButton(onClick = {
-                            onQuickAddTask(quickTaskText.trim())
-                            quickTaskText = ""
-                            focusManager.clearFocus()
-                        }) {
-                            Icon(Icons.Default.ArrowUpward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = {
-                    if (quickTaskText.isNotBlank()) {
-                        onQuickAddTask(quickTaskText.trim())
-                        quickTaskText = ""
-                        focusManager.clearFocus()
-                    }
-                }),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                    focusedContainerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-        }
-
-        // Today Tasks Section
-        item {
-            Text(
-                text = "کارهای امروز",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-
-        if (todayTasks.isEmpty()) {
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Box(modifier = Modifier.padding(24.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "امروز هیچ کاری برنامه‌ریزی نشده است",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        } else {
-            items(todayTasks, key = { it.id }) { task ->
-                TaskCardItem(
-                    task = task,
-                    onToggle = { onToggleTask(task) },
-                    onClick = { onEditTask(task) }
-                )
-            }
-        }
-
-        // Pinned Notes Quick Preview Section
-        if (pinnedNotes.isNotEmpty()) {
-            item {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "یادداشت‌های سنجاق‌شده",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            items(pinnedNotes, key = { it.id }) { note ->
-                NoteCardItem(
-                    note = note,
-                    onClick = { onEditNote(note) },
-                    onToggleChecklist = { lineIdx -> onToggleNoteChecklist(note, lineIdx) },
-                    onTogglePin = null,
-                    onDelete = null
-                )
-            }
-        }
-
-        item { Spacer(modifier = Modifier.height(72.dp)) }
-    }
-}
-
-// ==========================================
-// 2. TASKS TAB (TICKTICK MINIMAL STYLE)
-// ==========================================
-@Composable
-fun TasksTabContent(
-    tasks: List<Task>,
-    projects: List<Project>,
-    onToggleTask: (Task) -> Unit,
-    onEditTask: (Task) -> Unit,
-    onDeleteTask: (Task) -> Unit,
-    onQuickAddTask: (String) -> Unit
-) {
-    var searchQuery by remember { mutableStateOf("") }
-    var quickTaskText by remember { mutableStateOf("") }
-    val focusManager = LocalFocusManager.current
-
-    val filteredTasks = remember(tasks, searchQuery) {
-        tasks.filter { task ->
-            searchQuery.isBlank() || task.title.contains(searchQuery, ignoreCase = true) || (task.description?.contains(searchQuery, ignoreCase = true) == true)
-        }.sortedWith(compareBy<Task> { it.isCompleted }.thenByDescending { it.priority })
-    }
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // Minimal Header
-        item {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.tab_tasks),
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
-            )
-        }
-
-        // Quick Add Task Bar
-        item {
-            OutlinedTextField(
-                value = quickTaskText,
-                onValueChange = { quickTaskText = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("ثبت سریع کار جدید...", fontSize = 14.sp) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                trailingIcon = {
-                    if (quickTaskText.isNotBlank()) {
-                        IconButton(onClick = {
-                            onQuickAddTask(quickTaskText.trim())
-                            quickTaskText = ""
-                            focusManager.clearFocus()
-                        }) {
-                            Icon(Icons.Default.ArrowUpward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = {
-                    if (quickTaskText.isNotBlank()) {
-                        onQuickAddTask(quickTaskText.trim())
-                        quickTaskText = ""
-                        focusManager.clearFocus()
-                    }
-                }),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                    focusedContainerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-        }
-
-        if (filteredTasks.isEmpty()) {
-            item {
+            if (filteredTasks.isEmpty()) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(40.dp),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "کاری یافت نشد",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = stringResource(R.string.tasks_empty),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            }
-        } else {
-            items(filteredTasks, key = { it.id }) { task ->
-                TaskCardItem(
-                    task = task,
-                    onToggle = { onToggleTask(task) },
-                    onClick = { onEditTask(task) }
-                )
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 80.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(filteredTasks, key = { it.id }) { task ->
+                        TaskItemCard(
+                            task = task,
+                            onToggle = { viewModel.toggleTaskCompleted(task) },
+                            onClick = { onOpenTask(task) }
+                        )
+                    }
+                }
             }
         }
-
-        item { Spacer(modifier = Modifier.height(72.dp)) }
     }
 }
 
-// ==========================================
-// 3. NOTES TAB (NOTION BLOCK & CHECKLIST STYLE)
-// ==========================================
+/* ==================== Notes Screen ==================== */
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NotesTabContent(
-    notes: List<Note>,
-    projects: List<Project>,
-    onEditNote: (Note) -> Unit,
-    onTogglePin: (Note) -> Unit,
-    onDeleteNote: (Note) -> Unit,
-    onToggleChecklist: (Note, Int) -> Unit
+fun NotesScreen(
+    viewModel: NotoViewModel,
+    isPersian: Boolean,
+    onOpenNote: (NoteEntity) -> Unit,
+    onNewNote: () -> Unit
 ) {
+    val notes by viewModel.notes.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
 
     val filteredNotes = remember(notes, searchQuery) {
-        notes.filter { note ->
-            searchQuery.isBlank() || note.title.contains(searchQuery, ignoreCase = true) || note.body.contains(searchQuery, ignoreCase = true)
-        }.sortedWith(compareByDescending<Note> { it.isPinned }.thenByDescending { it.updatedAt })
+        if (searchQuery.isBlank()) notes
+        else notes.filter { it.title.contains(searchQuery, true) || it.body.contains(searchQuery, true) }
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.tab_notes),
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.notes_title), fontWeight = FontWeight.Bold) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = onNewNote,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null)
+            }
         }
-
-        // Search Bar
-        item {
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("جستجو در یادداشت‌ها...", fontSize = 14.sp) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                singleLine = true,
+                placeholder = { Text(stringResource(R.string.notes_search_hint)) },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                    focusedContainerColor = MaterialTheme.colorScheme.surface
-                )
+                singleLine = true
             )
-        }
 
-        if (filteredNotes.isEmpty()) {
-            item {
+            if (filteredNotes.isEmpty()) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(40.dp),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "یادداشتی یافت نشد",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = stringResource(R.string.notes_empty),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            }
-        } else {
-            items(filteredNotes, key = { it.id }) { note ->
-                NoteCardItem(
-                    note = note,
-                    onClick = { onEditNote(note) },
-                    onToggleChecklist = { lineIdx -> onToggleChecklist(note, lineIdx) },
-                    onTogglePin = { onTogglePin(note) },
-                    onDelete = { onDeleteNote(note) }
-                )
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 80.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(filteredNotes, key = { it.id }) { note ->
+                        InteractiveNoteCard(
+                            note = note,
+                            onClick = { onOpenNote(note) },
+                            onToggleCheckline = { lineIdx ->
+                                val updatedBody = toggleChecklineInBody(note.body, lineIdx)
+                                viewModel.saveNote(id = note.id, title = note.title, body = updatedBody, projectId = note.projectId)
+                            }
+                        )
+                    }
+                }
             }
         }
-
-        item { Spacer(modifier = Modifier.height(72.dp)) }
     }
 }
 
-// ==========================================
-// 4. TICKTICK TASK ROW CARD
-// ==========================================
+/* ==================== Interactive Note Card (Notion Block Style) ==================== */
+
 @Composable
-fun TaskCardItem(
-    task: Task,
-    onToggle: () -> Unit,
-    onClick: () -> Unit
+fun InteractiveNoteCard(
+    note: NoteEntity,
+    onClick: () -> Unit,
+    onToggleCheckline: (Int) -> Unit
 ) {
-    val isCompleted = task.isCompleted
-    val priorityColor = when (task.priority) {
-        3 -> Color(0xFFE53935)
-        2 -> Color(0xFFFB8C00)
-        1 -> Color(0xFF1E88E5)
-        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
-    }
+    val parsedLines = remember(note.body) { parseNoteLines(note.body) }
+    val checklistItems = remember(parsedLines) { parsedLines.filter { it.isChecklist } }
+    val completedCount = remember(checklistItems) { checklistItems.count { it.isChecked } }
+    val totalCount = checklistItems.size
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isCompleted) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f) else MaterialTheme.colorScheme.surface
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            .clickable { onClick() },
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .padding(14.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Circular TickTick Checkbox
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .background(if (isCompleted) priorityColor else Color.Transparent)
-                    .clickable(onClick = onToggle),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                if (isCompleted) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = "انجام شد",
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                } else {
+                Text(
+                    text = note.title.ifBlank { "بدون عنوان" },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (totalCount > 0) {
                     Surface(
-                        shape = CircleShape,
-                        border = BorderStroke(2.dp, priorityColor),
-                        color = Color.Transparent,
-                        modifier = Modifier.fillMaxSize()
-                    ) {}
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = "$completedCount/$totalCount",
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = task.title,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = if (isCompleted) FontWeight.Normal else FontWeight.Medium,
-                        textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None
-                    ),
-                    color = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+            if (totalCount > 0) {
+                LinearProgressIndicator(
+                    progress = { if (totalCount > 0) completedCount.toFloat() / totalCount else 0f },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp)),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
+            }
 
-                if (!task.dueDate.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Outlined.CalendarToday,
-                            contentDescription = null,
-                            modifier = Modifier.size(12.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                parsedLines.take(4).forEach { item ->
+                    if (item.isChecklist) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onToggleCheckline(item.lineIndex) }
+                                .padding(vertical = 2.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (item.isChecked) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                                contentDescription = null,
+                                tint = if (item.isChecked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = item.text,
+                                style = MaterialTheme.typography.bodyMedium,
+                                textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None,
+                                color = if (item.isChecked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    } else if (item.text.isNotBlank()) {
                         Text(
-                            text = task.dueDate ?: "",
-                            style = MaterialTheme.typography.labelSmall,
+                            text = item.text,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/* ==================== Distraction-Free Note Editor ==================== */
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NoteEditorScreen(
+    initialNote: NoteEntity?,
+    onClose: () -> Unit,
+    onSave: (id: Long, title: String, body: String) -> Unit,
+    onDelete: (id: Long) -> Unit
+) {
+    var title by remember { mutableStateOf(initialNote?.title.orEmpty()) }
+    var body by remember { mutableStateOf(initialNote?.body.orEmpty()) }
+    var isInteractiveMode by remember { mutableStateOf(false) }
+
+    val noteId = initialNote?.id ?: 0L
+    val parsedLines = remember(body) { parseNoteLines(body) }
+
+    // Back button saves the note (same as the save icon), so nothing is lost.
+    BackHandler {
+        if (title.isNotBlank() || body.isNotBlank()) {
+            onSave(noteId, title.trim(), body.trim())
+        } else {
+            onClose()
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = if (noteId == 0L) stringResource(R.string.notes_add) else stringResource(R.string.notes_edit),
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = {
+                        if (title.isNotBlank() || body.isNotBlank()) {
+                            onSave(noteId, title.trim(), body.trim())
+                        } else {
+                            onClose()
+                        }
+                    }) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                    }
+                },
+                actions = {
+                    TextButton(onClick = { isInteractiveMode = !isInteractiveMode }) {
+                        Text(if (isInteractiveMode) "ویرایش متن" else "حالت تیک‌زدن")
+                    }
+                    if (noteId != 0L) {
+                        IconButton(onClick = { onDelete(noteId) }) {
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                    TextButton(onClick = { onSave(noteId, title.trim(), body.trim()) }) {
+                        Text(stringResource(R.string.dialog_save), fontWeight = FontWeight.Bold)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        },
+        bottomBar = {
+            if (!isInteractiveMode) {
+                Surface(
+                    tonalElevation = 3.dp,
+                    modifier = Modifier.imePadding()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            onClick = {
+                                val prefix = if (body.isEmpty() || body.endsWith("\n")) "- [ ] " else "\n- [ ] "
+                                body += prefix
+                            }
+                        ) {
+                            Icon(Icons.Rounded.CheckBox, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("چک‌لیست")
+                        }
+                        TextButton(
+                            onClick = {
+                                val prefix = if (body.isEmpty() || body.endsWith("\n")) "• " else "\n• "
+                                body += prefix
+                            }
+                        ) {
+                            Icon(Icons.Rounded.FormatListBulleted, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("لیست")
+                        }
+                        TextButton(
+                            onClick = {
+                                val prefix = if (body.isEmpty() || body.endsWith("\n")) "1. " else "\n1. "
+                                body += prefix
+                            }
+                        ) {
+                            Icon(Icons.Rounded.FormatListNumbered, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("شماره")
+                        }
+                    }
+                }
+            }
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(16.dp)
+        ) {
+            TextField(
+                value = title,
+                onValueChange = { title = it },
+                placeholder = { Text(stringResource(R.string.note_title_hint), style = MaterialTheme.typography.titleLarge) },
+                textStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (isInteractiveMode) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(parsedLines, key = { it.lineIndex }) { item ->
+                        if (item.isChecklist) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { body = toggleChecklineInBody(body, item.lineIndex) }
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (item.isChecked) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                                    contentDescription = null,
+                                    tint = if (item.isChecked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = item.text,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None,
+                                    color = if (item.isChecked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = item.text,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            } else {
+                TextField(
+                    value = body,
+                    onValueChange = { body = it },
+                    placeholder = { Text(stringResource(R.string.note_content_hint)) },
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent
+                    ),
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+    }
+}
+
+/* ==================== Task Item Card & Editor ==================== */
+
+@Composable
+fun TaskItemCard(
+    task: TaskEntity,
+    onToggle: () -> Unit,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                IconButton(onClick = onToggle) {
+                    Icon(
+                        imageVector = if (task.isCompleted) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                        contentDescription = null,
+                        tint = if (task.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Column {
+                    Text(
+                        text = task.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                        color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                    )
+                    if (!task.dueDateIso.isNullOrBlank()) {
+                        Text(
+                            text = task.dueDateIso,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -786,310 +1061,54 @@ fun TaskCardItem(
     }
 }
 
-// ==========================================
-// 5. NOTION NOTE BLOCK CARD WITH CHECKLISTS
-// ==========================================
-@Composable
-fun NoteCardItem(
-    note: Note,
-    onClick: () -> Unit,
-    onToggleChecklist: (Int) -> Unit,
-    onTogglePin: (() -> Unit)? = null,
-    onDelete: (() -> Unit)? = null
-) {
-    val checklistItems = remember(note.body) { parseNoteChecklistItems(note.body) }
-    val totalChecks = checklistItems.size
-    val completedChecks = checklistItems.count { it.isChecked }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            // Note Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = note.title.ifBlank { "بدون عنوان" },
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-
-                if (note.isPinned) {
-                    Icon(
-                        imageVector = Icons.Default.PushPin,
-                        contentDescription = "سنجاق‌شده",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-
-            // Checklist preview with interactive circles
-            if (checklistItems.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                // Progress counter chip
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                    modifier = Modifier.padding(bottom = 6.dp)
-                ) {
-                    Text(
-                        text = "$completedChecks از $totalChecks انجام شد",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
-
-                // Show up to 4 checklist items directly on the card
-                checklistItems.take(4).forEach { item ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(18.dp)
-                                .clip(CircleShape)
-                                .background(if (item.isChecked) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                .clickable { onToggleChecklist(item.lineIndex) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (item.isChecked) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                            } else {
-                                Surface(
-                                    shape = CircleShape,
-                                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
-                                    color = Color.Transparent,
-                                    modifier = Modifier.fillMaxSize()
-                                ) {}
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Text(
-                            text = item.text,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None
-                            ),
-                            color = if (item.isChecked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            } else if (note.body.isNotBlank()) {
-                // Regular note text preview
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = note.body,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-// ==========================================
-// 6. TASK EDITOR DIALOG
-// ==========================================
 @Composable
 fun TaskEditorDialog(
-    task: Task?,
-    projects: List<Project>,
-    todayIso: String,
+    initialTask: TaskEntity?,
+    isPersian: Boolean,
     onDismiss: () -> Unit,
-    onSave: (Task) -> Unit
+    onSave: (id: Long, title: String, dueDate: String?) -> Unit,
+    onDelete: (id: Long) -> Unit
 ) {
-    var title by remember { mutableStateOf(task?.title ?: "") }
-    var description by remember { mutableStateOf(task?.description ?: "") }
-    var priority by remember { mutableStateOf(task?.priority ?: 0) }
-    var dueDate by remember { mutableStateOf(task?.dueDate ?: todayIso) }
-
-    val priorityOptions = remember {
-        listOf(
-            3 to "فوری (قرمز)",
-            2 to "متوسط (نارنجی)",
-            1 to "عادی (آبی)",
-            0 to "بدون اولویت"
-        )
-    }
+    var title by remember { mutableStateOf(initialTask?.title.orEmpty()) }
+    val taskId = initialTask?.id ?: 0L
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(if (task == null) "افزودن کار جدید" else "ویرایش کار")
+            Text(if (taskId == 0L) stringResource(R.string.tasks_add) else stringResource(R.string.tasks_edit))
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("عنوان کار") },
+                    label = { Text(stringResource(R.string.task_title_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    label = { Text("توضیحات (اختیاری)") },
-                    maxLines = 3,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Text("اولویت:", style = MaterialTheme.typography.labelMedium)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    for ((pVal, pLabel) in priorityOptions) {
-                        FilterChip(
-                            selected = priority == pVal,
-                            onClick = { priority = pVal },
-                            label = { Text(pLabel, fontSize = 11.sp) }
-                        )
-                    }
-                }
             }
         },
         confirmButton = {
-            Button(
+            TextButton(
                 onClick = {
                     if (title.isNotBlank()) {
-                        val toSave = (task ?: Task(title = title)).copy(
-                            title = title.trim(),
-                            description = description.trim().ifBlank { null },
-                            priority = priority,
-                            dueDate = dueDate.ifBlank { null },
-                            updatedAt = System.currentTimeMillis()
-                        )
-                        onSave(toSave)
+                        onSave(taskId, title.trim(), initialTask?.dueDateIso)
                     }
                 }
             ) {
-                Text("ذخیره")
+                Text(stringResource(R.string.dialog_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("انصراف")
-            }
-        }
-    )
-}
-
-// ==========================================
-// 7. NOTE EDITOR DIALOG (WITH CHECKLIST INSERT)
-// ==========================================
-@Composable
-fun NoteEditorDialog(
-    note: Note?,
-    projects: List<Project>,
-    onDismiss: () -> Unit,
-    onSave: (Note) -> Unit
-) {
-    var title by remember { mutableStateOf(note?.title ?: "") }
-    var body by remember { mutableStateOf(note?.body ?: "") }
-    var isPinned by remember { mutableStateOf(note?.isPinned ?: false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(if (note == null) "افزودن یادداشت جدید" else "ویرایش یادداشت")
-                IconButton(onClick = { isPinned = !isPinned }) {
-                    Icon(
-                        imageVector = if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                        contentDescription = "سنجاق",
-                        tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("عنوان یادداشت") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                // Quick Checklist insert helper button
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Start
-                ) {
-                    FilledTonalButton(
-                        onClick = {
-                            body = if (body.isBlank()) "- [ ] " else "$body\n- [ ] "
-                        },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Icon(Icons.Default.CheckBoxOutlineBlank, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("+ چک‌لیست", fontSize = 12.sp)
+            Row {
+                if (taskId != 0L) {
+                    TextButton(onClick = { onDelete(taskId) }) {
+                        Text(stringResource(R.string.dialog_delete), color = MaterialTheme.colorScheme.error)
                     }
                 }
-
-                OutlinedTextField(
-                    value = body,
-                    onValueChange = { body = it },
-                    label = { Text("متن یا چک‌لیست...") },
-                    minLines = 6,
-                    maxLines = 10,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    if (title.isNotBlank() || body.isNotBlank()) {
-                        val toSave = (note ?: Note(title = title, body = body)).copy(
-                            title = title.trim(),
-                            body = body.trim(),
-                            isPinned = isPinned,
-                            updatedAt = System.currentTimeMillis()
-                        )
-                        onSave(toSave)
-                    }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.dialog_cancel))
                 }
-            ) {
-                Text("ذخیره")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("انصراف")
             }
         }
     )
