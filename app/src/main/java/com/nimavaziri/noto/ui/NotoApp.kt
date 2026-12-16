@@ -1,9 +1,6 @@
 package com.nimavaziri.noto.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -32,15 +28,12 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.CheckBox
-import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.FormatListNumbered
 import androidx.compose.material.icons.rounded.Interests
 import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.PinDrop
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.WbSunny
@@ -83,7 +76,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nimavaziri.noto.R
 import com.nimavaziri.noto.data.local.NoteEntity
@@ -277,7 +269,7 @@ fun NotoApp(
     }
 }
 
-/* ==================== Bottom Navigation Bar ==================== */
+/* ==================== Minimal Material 3 Bottom Navigation ==================== */
 
 @Composable
 private fun NotoBottomNavigationBar(
@@ -295,7 +287,7 @@ private fun NotoBottomNavigationBar(
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 3.dp
+        tonalElevation = 2.dp
     ) {
         navItems.forEach { (tab, icon, labelRes) ->
             val selected = currentTab == tab
@@ -332,7 +324,7 @@ private fun NotoBottomNavigationBar(
     }
 }
 
-/* ==================== Today Screen ==================== */
+/* ==================== Notion-Style Today Screen ==================== */
 
 @Composable
 fun TodayScreen(
@@ -345,55 +337,34 @@ fun TodayScreen(
 ) {
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
     val recentNotes by viewModel.recentNotes.collectAsStateWithLifecycle()
-    val prefs by viewModel.preferences.collectAsStateWithLifecycle()
-
     var quickTaskTitle by remember { mutableStateOf("") }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Clean Minimal Header (Notion Style)
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = if (prefs.fullName.isNotBlank()) "سلام، ${prefs.fullName}" else stringResource(R.string.today_headline),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = if (isPersian) "همه‌چی سر جای خودش" else "Everything in its place",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Surface(
-                    modifier = Modifier.size(48.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = prefs.fullName.take(1).ifBlank { "N" },
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            fontSize = 20.sp
-                        )
-                    }
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(R.string.today_headline),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = if (isPersian) "همه‌چی سر جای خودش" else "Everything in its place",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
-        // Quick Add Task Bar
+        // Quick Capture Task Input (TickTick Style)
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
             ) {
                 Row(
                     modifier = Modifier
@@ -423,7 +394,7 @@ fun TodayScreen(
             }
         }
 
-        // Today's Tasks Section
+        // Tasks Header
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -459,7 +430,7 @@ fun TodayScreen(
             }
         }
 
-        // Recent Notes Section
+        // Notes Header
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -511,7 +482,7 @@ fun TasksScreen(
     onNewTask: () -> Unit
 ) {
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
-    var filterMode by remember { mutableStateOf(0) } // 0: All, 1: Pending, 2: Completed
+    var filterMode by remember { mutableStateOf(0) }
 
     val filteredTasks = remember(tasks, filterMode) {
         when (filterMode) {
@@ -683,7 +654,7 @@ fun NotesScreen(
     }
 }
 
-/* ==================== Interactive Note Card (With Clickable Checklist!) ==================== */
+/* ==================== Interactive Note Card (Notion Block Style) ==================== */
 
 @Composable
 fun InteractiveNoteCard(
@@ -751,7 +722,6 @@ fun InteractiveNoteCard(
                 )
             }
 
-            // Render interactive preview lines
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 parsedLines.take(4).forEach { item ->
                     if (item.isChecklist) {
@@ -793,7 +763,7 @@ fun InteractiveNoteCard(
     }
 }
 
-/* ==================== Note Editor Screen (With Smart Checklist Toolbar) ==================== */
+/* ==================== Distraction-Free Note Editor ==================== */
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -849,7 +819,7 @@ fun NoteEditorScreen(
         bottomBar = {
             if (!isInteractiveMode) {
                 Surface(
-                    tonalElevation = 4.dp,
+                    tonalElevation = 3.dp,
                     modifier = Modifier.imePadding()
                 ) {
                     Row(
@@ -919,7 +889,6 @@ fun NoteEditorScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             if (isInteractiveMode) {
-                // Interactive Checklist Mode
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -957,7 +926,6 @@ fun NoteEditorScreen(
                     }
                 }
             } else {
-                // Plain Text Editor Mode
                 TextField(
                     value = body,
                     onValueChange = { body = it },
